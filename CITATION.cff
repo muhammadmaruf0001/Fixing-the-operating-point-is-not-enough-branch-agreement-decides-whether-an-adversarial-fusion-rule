@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "If you use this software or the manuscript, please cite them as below."
+title: >-
+  Fixing the operating point is not enough: branch agreement decides whether an
+  adversarial fusion-rule comparison has an answer, and budget allocation
+  decides what it is
+abstract: >-
+  Code and manuscript for a study of score-level fusion-rule comparison under
+  adversarial evaluation. Calibrating every rule to a common false-positive
+  rate is shown to be necessary but not sufficient; the attacker's split of its
+  edit budget across branches is a second free condition that reverses winners.
+  Only 86 of 735 grid cells carry a winner whose margin survives resampling, and
+  on those the allocation decides the winner while the operating point does not.
+  A decomposition of the rules into branch agreement and disagreement yields a
+  criterion, computable from clean data before any attack, for whether such a
+  comparison can carry information at all.
+type: software
+license: MIT
+authors:
+  - family-names: Maruf
+    given-names: Md Mahmudul Islam
+    affiliation: >-
+      Department of Computer Science and Engineering, University of Global
+      Village, Barishal, Bangladesh
+  - family-names: Sultana
+    given-names: Hajera
+    affiliation: >-
+      Department of Computer Science and Engineering, University of Global
+      Village, Barishal, Bangladesh
+  - family-names: Junaid
+    given-names: Md
+    affiliation: >-
+      Department of Computer Science and Engineering, University of Global
+      Village, Barishal, Bangladesh
+  - family-names: Roy
+    given-names: Tirtho
+    affiliation: Iowa State University, Ames, Iowa, United States
+year: 2026
+keywords:
+  - phishing detection
+  - multimodal fusion
+  - adversarial evaluation
+  - score-level fusion
+  - evaluation methodology
+  - reproducibility

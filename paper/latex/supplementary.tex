@@ -1,0 +1,112 @@
+%% Supplementary material for
+%% "Fixing the operating point is not sufficient: adversarial budget
+%%  allocation decides which score-level fusion rule is most robust"
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{type1cm}\usepackage{lmodern}\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}\usepackage{graphicx}\usepackage{booktabs}
+\usepackage[section]{placeins}
+\emergencystretch=1em
+\renewcommand{\thefigure}{S\arabic{figure}}
+%% same front-matter treatment as the main document: no preprint footer, which
+%% is what the output routine reports as marginally too wide here
+\usepackage{etoolbox}
+\makeatletter
+\def\ps@pprintTitle{%
+ \let\@oddhead\@empty \let\@evenhead\@empty
+ \let\@oddfoot\@empty \let\@evenfoot\@oddfoot}
+\makeatother
+\journal{}
+\begin{document}
+\begin{frontmatter}
+\title{Supplementary material}
+\end{frontmatter}
+
+These figures support the main text and are referenced from it. They are
+placed here to keep the main document to the length the argument needs; no
+result reported in the main text depends on a figure that appears only here.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_internal_vs_external.png}
+ \caption{Held-out CompPhish test against external validation with the threshold
+ frozen. Ranking quality transfers across corpora and three years; the operating
+ point does not.}
+ \label{fig:ext}
+\end{figure}
+
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_robustness_grid.png}
+ \caption{Detection against attacker budget for each combining rule, under an
+ adaptive attacker and a blind one at a matched clean false-positive rate. The
+ shaded area is the difference. Mean gaps: linear $+0.311$, mean $+0.245$,
+ noisy-OR $+0.228$, max-suspicion $+0.202$.}
+ \label{fig:adaptive}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\columnwidth]{fig_platform_hosted_holdout.png}
+\caption{The platform-hosted blind spot, measured directly on all 1{,}197
+platform-hosted rows with both branches trained on ordinary hosting alone. The
+HTML branch, which carries the cross-modal contradiction features, is weakest on
+exactly the slice those features cannot serve.}
+\label{fig:blindspot}
+\end{figure}
+
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_risk_coverage.png}
+ \caption{Risk against coverage on the held-out split. Declining the 10\,\% of
+ pages nearest the threshold removes 61.2\,\% of all errors, and the error rate
+ on the pages still decided falls from $0.0455$ to $0.0196$. The right panel
+ states the review load that this buys.}
+ \label{fig:selective}
+\end{figure}
+
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.90\columnwidth]{fig_reliability_diagrams.png}
+ \caption{Reliability diagrams on validation. Calibration quality differs
+ markedly between families, which is why all combining rules in
+ the robustness section of the main paper are recalibrated to a common operating point before
+ any robustness comparison.}
+ \label{fig:calib}
+\end{figure}
+
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[height=0.82\textheight,width=\columnwidth,keepaspectratio]{fig_confusion_matrices.png}
+ \caption{Confusion matrices for all fifteen configurations: the two single-modality
+ branches, the four combining rules and the nine individual classifier families,
+ each at its own tuned threshold on the held-out test split. Counts are absolute;
+ the decision configuration is outlined.}
+ \label{fig:cm}
+\end{figure}
+
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.68\columnwidth]{fig_faithfulness.png}
+ \caption{Faithfulness test: suppressing the top-ranked features against
+ suppressing the same number at random.}
+ \label{fig:faith}
+\end{figure}
+
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_representation_comparison.png}
+ \caption{The same seven families on three representations: hand-crafted URL,
+ hand-crafted HTML, and a learned character $n$-gram representation.}
+ \label{fig:rep}
+\end{figure}
+
+
+
+\end{document}

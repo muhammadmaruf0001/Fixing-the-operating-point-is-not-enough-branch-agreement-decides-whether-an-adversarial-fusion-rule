@@ -1,0 +1,2385 @@
+%% Information Fusion / Computers & Security -- Elsevier elsarticle
+%% Compiler: pdfLaTeX. Main file: main.tex
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage{type1cm}  %% scalable Computer Modern: silences the
+\usepackage{lmodern}  %% "Font shape OT1/cmr/m/n in size <0.7>" warnings
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+%% long DOIs and dataset URLs sit in narrow table columns; without a
+%% breakable \url they overflow or leave very loose lines.
+\usepackage{xurl}
+\usepackage{amsthm}
+\newtheorem{proposition}{Proposition}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+%% ragged-right fixed-width column: long URLs in narrow table
+%% columns cannot be justified without very loose lines
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage[section]{placeins}
+%% let TeX absorb sub-point overflows rather than report them
+\emergencystretch=1em
+%% Keep floats with the text that discusses them. Without this, a long run of
+%% figures queues up and spills past the bibliography.
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+%% --- house-keeping for the front page -------------------------------------
+\usepackage{etoolbox}
+%% numeric affiliation markers (1,2,...) instead of a,b,...
+\makeatletter
+\AtBeginDocument{\def\theaffn{\arabic{affn}}}
+%% no horizontal rules around the abstract
+\patchcmd{\pprintMaketitle}{\hrule\vskip12pt}{\vskip12pt}{}{}
+\patchcmd{\pprintMaketitle}{\hrule\vskip12pt}{\vskip12pt}{}{}
+%% no "Preprint submitted to ..." footer
+\def\ps@pprintTitle{%
+ \let\@oddhead\@empty \let\@evenhead\@empty
+ \let\@oddfoot\@empty \let\@evenfoot\@oddfoot}
+\makeatother
+
+\usepackage[utf8]{inputenc}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+ colorlinks = true,
+ citecolor = [rgb]{0.10,0.37,0.61},  % clickable citation numbers
+ linkcolor = [rgb]{0.10,0.37,0.61},  % clickable figure/table/section refs
+ urlcolor  = [rgb]{0.10,0.37,0.61},  % clickable DOIs and URLs
+ breaklinks = true
+}
+
+\journal{Computers \& Security}
+
+\newcommand{\FUSIONROC}{0.9897}
+\begin{document}
+
+\begin{frontmatter}
+
+
+
+\title{Fixing the operating point is not enough: branch agreement decides
+whether an adversarial fusion-rule comparison has an answer, and budget
+allocation decides what it is}
+
+\author[ugv]{Md Mahmudul Islam Maruf}
+\author[ugv]{Hajera Sultana}
+\author[ugv]{Md Junaid}
+\author[isu]{Tirtho Roy}
+
+\affiliation[ugv]{organization={Department of Computer Science and Engineering,
+                University of Global Village},
+         city={Barishal},
+         country={Bangladesh}}
+
+\affiliation[isu]{organization={Iowa State University},
+         city={Ames},
+         state={IA},
+         country={USA}}
+
+\begin{abstract}
+Which combining rule should a multimodal detector use? A careful literature
+shows the answer depends on the operating point, and prescribes calibrating
+every rule to a common false-positive rate. On a two-branch phishing detector
+over 15{,}110 archived pages we show that remedy is necessary and not
+sufficient: the adversary makes a second choice the evaluation never states,
+how to divide a fixed budget between the branches. Holding the operating point
+fixed and sweeping that allocation, 15 of 29 rule-pair comparisons reverse; the
+weighted linear rule detects $0.907$ of attacked pages when the budget goes to
+HTML and $0.000$ when it goes to the URL.
+
+Over 735 cells each axis leaves close to half of all winner comparisons in
+disagreement. We then show such an index cannot be read alone: it rises both
+when rules reverse and when they are tied. Only 86 cells carry a winner whose
+margin survives resampling, and on those the axes separate completely:
+operating-point instability falls from $0.464$ to $0.000$, while allocation
+instability holds at $0.409$.
+
+Writing the branch scores as an agreement $m$ and a disagreement $d$, each rule
+is the same function of $m$ plus its own function of $d$; when $d$ vanishes all
+four are calibration-equivalent and no comparison between them can carry
+information. Separability is therefore measurable on clean data before any
+attack ($\rho = 0.878$ against the decisive cells), and the same decomposition
+predicts which rule wins with no free parameter, correctly in 88.4\% of the 86
+decisive cells. A frozen-architecture replication on 20{,}000 further pages
+yields no decisive cell, as its clean rule spread, $11.4$ times smaller,
+predicts.
+\end{abstract}
+
+\begin{keyword}
+multimodal fusion \sep combining rules \sep adversarial robustness \sep
+budget allocation \sep identifiability \sep ROC non-dominance \sep
+evaluation methodology \sep phishing detection
+\end{keyword}
+
+\end{frontmatter}
+
+
+%% ===================================================================
+\section{Introduction}
+%% ===================================================================
+
+Two papers can run the same four fusion rules, on the same corpus, against the
+same attacker, and disagree about which rule is the most robust. Neither needs
+to have made a mistake. This paper is about the two conditions that decide the
+answer, only one of which the field currently reports, and about a third fact
+that decides whether the question has an answer at all.
+
+A multimodal detector is usually assembled in two stages. Each modality gets its
+own classifier, and the classifiers' scores are combined by a rule: a weighted
+sum, a mean, a maximum, a noisy-OR. The rule is then chosen by comparing clean
+validation accuracy, and the winner is reported as the better rule. This is the
+standard practice in late fusion, and it is supported by a large comparative
+literature
+\cite{pereira2023comparative,pereira2023automatic,safont2020vector,pawlowski2023effective,roitberg2022comparative}.
+
+It also quietly assumes that the ordering it produces is a property of the rule.
+That assumption has gone largely untested: the adversarial-evaluation literature
+has repeatedly shown that defences which look strong under a fixed evaluation
+fail once the attacker is allowed to adapt
+\cite{athalye2018obfuscated,carlini2019evaluating,tramer2020adaptive,croce2020reliable,mujkanovic2023gnn},
+and the security-evaluation literature has catalogued how routine protocol
+choices manufacture apparent performance
+\cite{arp2022dos,arp2024pitfalls,kan2024tesseract,lones2024pitfalls}.
+
+We show that it is not. On a multimodal phishing detector, with the four rules
+calibrated to an identical clean false-positive rate and attacked by an adversary
+who adapts to whichever rule is deployed, the ordering by cost to evade reverses
+completely across a routine sweep of operating points. The weighted linear rule
+is the most robust choice at a 1\% false-positive rate and the least robust at
+20\%, on the same data, against the same attacker, with the same branch models.
+Four transitions in the sweep produce four different orderings
+(Section~\ref{sec:sweep}).
+
+The practical consequence is immediate. A claim that one aggregation rule is more
+robust than another, made without stating the operating point at which both were
+calibrated, is not reproducible even in principle. It describes a threshold, not
+a rule. This places the present work alongside studies that re-examine published
+robustness claims for phishing detectors under a realistic attacker
+\cite{apruzzese2022spacephish,yuan2024multispacephish,roh2025reference,kulkarni2025phishoracle},
+and extends them along the one axis they hold fixed. We call this effect \emph{calibration cancelling aggregation}: once rules
+are placed at a common operating point and attacked adaptively, the aggregation
+function stops being the variable that determines robustness, and the attacker's
+allocation of effort across modalities takes over.
+
+\begin{figure*}[htbp]
+ \centering
+ \includegraphics[width=\textwidth]{fig1_pipeline.png}
+ \caption{What this paper is about. \textbf{(1)} The detector: a URL and the HTML
+ page served at it feed two independent branches, whose calibrated probabilities
+ are merged by one of four standard combining rules and thresholded.
+ \textbf{(2)} The adversary edits both artefacts under a cost budget, choosing
+ how much of that budget to spend on each branch, and either knows the deployed
+ rule or attacks a surrogate. Feature counts, operator counts and rule
+ definitions are those of the run reported in Section~\ref{sec:results}.}
+ \label{fig:overview}
+\end{figure*}
+
+\begin{figure*}[htbp]
+ \centering
+ \makebox[\textwidth][c]{\includegraphics[width=\textwidth]{fig2_three_choices.png}}
+ \caption{Two free conditions, not one. (a) A fixed six-operator budget spent
+ entirely on the URL branch or entirely on HTML, with every rule held at one
+ clean false-positive rate: the ranking reverses completely, and the weighted
+ linear rule moves from detecting none of the attacked pages to detecting
+ $0.907$ of them. (b) Cost to evade for the same four rules across fourteen
+ target false-positive rates; the curves cross repeatedly, and open markers on
+ the dashed line are censored cells, which are lower bounds rather than values.
+ (c) The same four rules under an adaptive and a blind attacker. Panel (a) is
+ measured on 150 attacked pages per cell; all values are from the run reported
+ in Section~\ref{sec:results}.}
+ \label{fig:story}
+\end{figure*}
+
+\FloatBarrier
+\subsection{Why phishing detection is a good testbed for this question}
+%% motivation is grounded in the detector literature cited in Section 3
+
+We study the effect on phishing detection from URL and HTML evidence. The choice
+is deliberate and the reasons are methodological rather than applied.
+
+The two modalities are genuinely distinct in what an attacker must do to
+manipulate them: changing a URL means re-registering or restructuring a host,
+while changing a page means editing markup, and the costs differ. The task has a
+real adversary with a real incentive, so an adversarial evaluation is not a
+thought experiment. Labelled corpora with both modalities are available at
+scale. And the field has converged on reported accuracies above 95\%
+\cite{karim2023hybrid,guptta2022hybrid,kara2022characteristics,ahammad2022phishing,aljofey2022effective},
+which makes it a natural place to ask whether the evaluation is measuring the
+method or the protocol.
+
+That question has been asked forcefully about security machine learning in
+general. Arp et al.\ identified ten recurring pitfalls and confirmed their
+prevalence across thirty papers from top-tier security venues
+\cite{arp2022dos,arp2024pitfalls}. Pendlebury and colleagues showed for malware
+that spatial and temporal bias together account for much of the headline
+performance in that literature \cite{kan2024tesseract}. The adversarial-examples
+community learned the same lesson the hard way: defences evaluated against fixed
+attacks look far stronger than they are
+\cite{athalye2018obfuscated,carlini2019evaluating,tramer2020adaptive,croce2020reliable},
+a finding that keeps recurring in new domains \cite{mujkanovic2023gnn}. Fusion
+research has largely not inherited these standards.
+
+\paragraph{What is already known, and what is not}
+Two strands of prior work bear directly on the claim made here, and it is worth
+being exact about where each stops.
+
+The first is the ROC convex hull. Provost and Fawcett established that a
+classifier's superiority is conditional on the operating point, because ROC
+curves cross and the hull names the optimal method at each cost ratio
+\cite{provost2001robust}. Their framework was built precisely because target
+operating conditions cannot be specified in advance. A ranking that reverses
+across a sweep is, on its own, the phenomenon that framework describes. Recent
+threshold-aware evaluations in intrusion detection and fraud report the same
+pattern for adversarial robustness: rankings change with the operating point,
+and a stricter threshold inflates apparent robustness because only the most
+confident predictions are ever attacked.
+
+The second is the combining-rule literature. Kittler and colleagues analysed
+fixed rules and showed the max rule to be the most sensitive to a single
+overconfident member, with the sum rule the most tolerant of estimation error
+\cite{kittler1998combining}. Which rule wins has been contested ever since,
+with opposite orderings reported across application areas.
+
+We therefore do not claim that robustness rankings depend on the operating
+point. That is established. What is not established, and what this paper
+measures, is whether the dependence observed under attack is anything more than
+the clean ROC geometry re-expressed in cost units. Section~\ref{sec:roccontrol}
+puts that question to a test that could have answered no.
+
+\FloatBarrier
+\subsection{Contributions}
+
+\begin{enumerate}
+\item \textbf{Fixing the operating point is necessary and not sufficient.}
+Sweeping the operating point and the adversary's budget allocation together
+over 735 cells, each axis leaves close to half of all pairwise winner
+comparisons in disagreement (instability $0.464$ and $0.480$), both far above a
+permutation null. At \emph{every} one of the fifteen operating points tested,
+the winner still depends on the allocation
+(Section~\ref{sec:identifiability}, Figure~\ref{fig:ident}). The remedy the
+threshold-aware literature prescribes removes one free condition of two.
+
+\item \textbf{An effect-size criterion for instability indices, and the
+asymmetry it exposes.} An index built from winner changes rises both when rules
+genuinely reverse and when they are tied, and a permutation null that preserves
+each cell's values cannot tell the two apart. We measure the margin behind every
+winner and call a cell \emph{decisive} when the winner's lead survives binomial
+resampling of the attacked pages. Only 86 of 735 cells are decisive; the median
+winner across the whole grid leads by $0.0067$ detection. Recomputed over
+decisive cells with the null rebuilt, the two axes separate completely:
+operating-point instability falls from $0.464$ to $\mathbf{0.000}$ over 140
+comparable pairs, while allocation instability holds at $\mathbf{0.409}$ over
+513. In all 20 allocations with more than one decisive cell the winner is
+identical at every operating point, with no exceptions; at 6 of 9 operating
+points it changes with the allocation. Where these rules separate, the
+allocation decides and the operating point does not
+(Section~\ref{sec:effectsize}, Figure~\ref{fig:decisive}). This also bounds our
+own headline number, which we report rather than remove.
+
+\item \textbf{A proposition that says when a fusion comparison can say
+anything, and a criterion computable before the experiment.} Writing the branch
+scores as an agreement $m$ and a disagreement $d$, each rule is the same
+function of $m$ plus its own function of $d$ (mean ignores $d$, the linear rule
+carries it signed, max-suspicion unsigned, noisy-OR quadratically). When $d$
+vanishes all four are strictly increasing in $m$, rank every row identically
+and are calibration-equivalent, so the comparison between them is empty
+whatever the attacker does (Proposition~\ref{prop:collapse}, verified exactly
+on both corpora). Shrinking $d$ with $m$ held fixed drives their spread
+monotonically to zero, and that spread, measured on \emph{clean} validation
+scores with no attack applied, predicts the number of decisive cells per
+operating point at Spearman $\rho = 0.878$ ($p = 1.6\times10^{-5}$). A
+practitioner can therefore tell in one pass over a validation split whether an
+adversarial fusion comparison on that corpus will be interpretable
+(Section~\ref{sec:separability}).
+
+\item \textbf{A parameter-free prediction of which rule wins, confirmed.} The
+same decomposition says the linear rule loses and max-suspicion gains when an
+attack drives $d$ negative, so a URL-concentrated budget should hand the win
+to max-suspicion. Fixed by the algebra and fitted to nothing, the prediction is
+correct in $\mathbf{88.4\%}$ of the 86 decisive cells (Mann-Whitney
+$p = 7.4\times10^{-12}$), with the linear rule taking 46 of 46 on the
+HTML-heavy side and max-suspicion 10 of 10 at $k_u - k_h \geq 4$. Mean and
+noisy-OR, whose dependence on $d$ is absent and second-order respectively, win
+no decisive cell.
+
+\item \textbf{A frozen-architecture replication whose null result was
+predicted.} On an independently collected 20{,}000-page corpus under the same
+protocol, with the branch families carried over unchanged and only the fusion
+weight re-tuned, both axes return \emph{higher} instability than on corpus~1
+($0.587$ and $0.537$) and not one of 735 cells is decisive. Read on the
+unrestricted index alone this is a clean replication, and we first recorded it
+as one. Its clean rule spread is $11.4$ times smaller than corpus~1's, which by
+Proposition~\ref{prop:collapse} precludes decisive cells, so the null is what
+the criterion says to expect. We also report that our first explanation for it,
+that its branches simply agree more, is contradicted by its own measurement
+(a factor of $1.3$, not enough). We do not claim the phenomenon generalises,
+and the experiment that would settle it is now specified rather than vague
+(Section~\ref{sec:corpus2}).
+
+\item \textbf{The second condition, measured on real attacked pages.} With
+every rule at one clean false-positive rate, 15 of 29 rule-pair comparisons
+reverse between a URL-only and an HTML-only attack of equal size. At six
+operators the weighted linear rule detects $0.907$ of attacked pages when the
+budget goes to HTML and $0.000$ when it goes to the URL
+(Section~\ref{sec:allocation}, Table~\ref{tab:alloc}). A displacement-matched
+control attributes this to the \emph{direction} of the perturbation rather than
+its size for the two averaging rules, and finds no such effect for the two
+selection rules. Repeated at all 49 allocations, the adversarial and symmetric
+error models name a different most-robust rule in 14, concentrated on
+URL-weighted attacks (10 of 21 against 4 of 28 elsewhere, $p = 0.023$) and not
+explained by displacement ($p = 0.99$) (Section~\ref{sec:kittler}).
+
+\item \textbf{The decision-theoretic fix, and the measured reason it does not
+close the question.} Taking the rule with the best worst case over the 49
+allocations gives a different answer from the average-case winner at 10 of 15
+operating points, and the weighted linear rule (the average-case winner at six
+of them) is driven to exactly zero detection at eight. Selecting on mean
+robustness is measurably costly at 4 of 15 operating points, by up to $0.137$
+detection. But the minimax lead itself separates from zero at only 1 of 13
+usable operating points, and a power analysis shows this is not merely a
+sample-size artefact: at thirty times our attacked-page count, 5 of 13
+operating points remain undecided. We report the negative result and decline to
+name a recommended rule (Section~\ref{sec:minimax},
+Figure~\ref{fig:minimax}).
+
+\item \textbf{A control that separates adversarial inversion from ROC
+non-dominance.} That the best classifier depends on the operating point is the
+classical result of the ROC convex hull \cite{provost2001robust}, and recent
+threshold-aware work reports it for adversarial robustness in other domains. An
+inversion is therefore not evidence on its own. For each reversal of the
+adversarial ordering we test whether the clean ordering reverses over the same
+interval. Of 14 reversals, 2 are ROC non-dominance and 12 are not: the clean
+ordering holds while the adversarial one flips
+(Section~\ref{sec:roccontrol}, Figure~\ref{fig:roccontrol}). This control is
+cheap, reusable, and can return a negative answer; ours did not.
+
+\item \textbf{The inversion itself, measured and stress-tested.} All six
+pairwise comparisons between the four rules reverse somewhere in the operating
+range: the Inversion Index is $1.000$, unchanged under all seven alternative
+cost schedules and with a bootstrap interval of $[1.000, 1.000]$ over 200
+resamples (Section~\ref{sec:sweep}, Figure~\ref{fig:sweep}).
+
+\item \textbf{A mechanism proposed in simulation and corrected by measurement.}
+A controlled simulation in which the only variable is the attacker's allocation
+reproduces the inversion, and we report a competing hypothesis of our own that
+the simulation falsified. We then tested the surviving hypothesis on the real
+attacked pages, and it was wrong in one component: the simulation predicted
+that averaging rules are allocation-insensitive, and the measurement shows the
+weighted linear rule to be the most allocation-sensitive of the four. We keep
+the overturned prediction in view rather than replacing it quietly
+(Section~\ref{sec:mechanism}).
+
+\item \textbf{A measurement of what non-adaptive evaluation costs.} A blind
+attacker overstates the cost of evasion by 6.18 budget units on average, a
+factor of $1.88$ (Section~\ref{sec:adaptive}, Figure~\ref{fig:robust}).
+
+\item \textbf{Leakage inflation exceeds the model-family spread.}
+Holding model, hyperparameters and corpus fixed, random row splitting inflates
+$F_1$ by $+0.0359$, with 25.1\% of test rows sharing a registrable domain
+with training. For comparison, the entire spread across the seven classifier
+families is $0.0139$ on the URL branch and $0.0352$ on the HTML branch, so the
+choice of splitting protocol matters more than the choice of model
+(Section~\ref{sec:leakage}, Figure~\ref{fig:leak}).
+
+\item \textbf{A fully reported evaluation.} The cross-modal feature group
+contributes $+0.0174$ $F_1$ and $+0.0046$ PR-AUC; the operating point
+selected on one corpus does not transfer to an 18{,}354-row external one; the
+platform-hosted slice is not measurable under domain-disjoint splitting. All are
+in Sections~\ref{sec:results} and~\ref{sec:limitations}, not in a footnote.
+\end{enumerate}
+
+\paragraph{How the argument runs} The results section is a single line of
+reasoning and is meant to be read in order. We first reproduce the known effect,
+that the winner moves with the operating point, and show with a dominance
+control that it is not an artefact of clean ROC crossings
+(Section~\ref{sec:sweep}). We then hold the operating point fixed and vary the
+one condition the evaluation never states, the attacker's split of its budget
+across branches, and find the winner moves again
+(Section~\ref{sec:mechanism}). Sweeping both at once turns the question into a
+measurement: how much of the ordering is a property of the rules and how much
+of the conditions (Section~\ref{sec:identifiability}).
+
+That measurement then turns on itself. An index built from winner changes rises
+both when rules genuinely reverse and when they are tied, so we measure the
+margin behind every winner and keep only the comparisons that survive
+resampling (Section~\ref{sec:effectsize}). On that restricted set the two
+conditions stop looking alike: one of them stops mattering entirely. Asking why
+yields the decomposition and Proposition~\ref{prop:collapse}, which say when a
+comparison between these rules can carry information at all, and make a
+prediction about the winner that we had no freedom to tune
+(Section~\ref{sec:separability}). A second corpus then supplies the test that
+matters most, because its result was predicted before it was measured
+(Section~\ref{sec:corpus2}). Only after that do we ask whether any prescription
+survives all of it (Section~\ref{sec:minimax}), and the honest answer is mostly
+no.
+
+%% ===================================================================
+\section{Related work}
+%% ===================================================================
+
+\paragraph{Late fusion and combining rules.}
+Score-level combination has a long theoretical and empirical history. Pereira et
+al.\ derive error-probability expressions for early and late fusion under
+Gaussian assumptions and show that late fusion can be preferable in finite-sample
+settings \cite{pereira2023comparative}, and survey automatic fusion methods
+across sensors, features, scores and decisions
+\cite{pereira2023automatic}. Safont et al.\ generalise classical operators
+(mean, product, minimum, maximum) through alpha integration and optimise the
+integration parameters for minimum error \cite{safont2020vector}. Empirical
+comparisons under matched conditions exist for driver observation
+\cite{roitberg2022comparative} and across modality types
+\cite{pawlowski2023effective}. Every one of these comparisons evaluates rules by
+clean performance. None asks whether the resulting ordering holds against an
+adversary, or whether it holds at a different operating point. That is the gap
+this paper addresses.
+
+\paragraph{Evaluation integrity in security machine learning.}
+Arp et al.\ catalogue sampling bias, spurious correlation, inappropriate
+baselines and related pitfalls, and demonstrate their effect empirically
+\cite{arp2022dos}, with follow-up treatments in
+\cite{arp2024pitfalls}. TESSERACT formalises spatial and temporal
+bias and proposes constraints for fair experiment design \cite{kan2024tesseract}.
+Ceschin et al.\ treat concept drift, delayed labels and adversarial pressure as
+interacting problems \cite{ceschin2024stream}; Lones addresses the same family of
+errors for machine learning broadly \cite{lones2024pitfalls}; Zola et al.\
+document temporal distribution shift empirically \cite{zola2023temporal}. Our
+splitting analysis applies this programme to multimodal web data, where the
+identity key spans both modalities.
+
+\paragraph{Adaptive evaluation of defences.}
+Athalye et al.\ broke seven of nine ICLR 2018 defences by identifying obfuscated
+gradients \cite{athalye2018obfuscated}. Carlini et al.\ set out methodological
+requirements for robustness evaluation \cite{carlini2019evaluating}, building on
+earlier work showing that a defence must be tested against an attacker who knows
+it \cite{carlini2017towards}. Tram\`er et
+al.\ circumvented thirteen published defences that had themselves attempted
+adaptive evaluation \cite{tramer2020adaptive}. Croce and Hein found lower robust
+accuracy than reported in all but one of over fifty models
+\cite{croce2020reliable}. Mujkanovic et al.\ report that nearly all
+graph-neural-network defences are evaluated non-adaptively, producing
+systematically optimistic robustness estimates \cite{mujkanovic2023gnn}. Our
+threat model imports these standards into a discrete artefact-edit setting, where
+perturbations are page and URL edits with costs rather than bounded norms.
+
+\paragraph{Adversarial evaluation of phishing detectors.}
+The question of how machine-learned phishing detectors behave under realistic,
+cost-aware attack is not new, and we claim no priority for it. Apruzzese et al.\
+introduce the notion of an \emph{evasion space}, separating perturbations applied
+to the feature vector, to the website itself and at the preprocessing stage, and
+report a statistically validated assessment of phishing website detectors against
+twelve evasion attacks under explicit attacker knowledge and capability
+constraints \cite{apruzzese2022spacephish}. Yuan et al.\ extend that framework to
+perturbations applied in several spaces at once \cite{yuan2024multispacephish}.
+Song et al.\ construct evasion attacks against deployed classifiers and propose a
+mitigation \cite{song2021evasion}; Pillai et al.\ survey attacks and defences for
+web phishing classifiers \cite{pillai2023evasion}; Lo Re et al.\ search the
+problem space heuristically for successful perturbations \cite{lore2026heuristic};
+Kulkarni et al.\ carry the comparison through to large language models
+\cite{kulkarni2025phishoracle}; Roh et al.\ evaluate reference-based detectors
+\cite{roh2025reference}; and Duy et al.\ study adversarial resistance in the
+multimodal setting closest to ours \cite{duy2024multimodal}. Allagan reports
+minimal evasion cost and survival rate under explicit attacker budgets
+\cite{allagan2026robustness}.
+
+Our threat model is deliberately of this family, and the cost-bounded,
+adaptive-attacker apparatus in Section~\ref{sec:threat} should be read as an
+application of it rather than as a contribution. What this literature holds
+fixed is the operating point. Each of these studies attacks a detector at one
+threshold and reports one robustness ordering, and none of them compares score
+combining rules across thresholds. The finding below is that the threshold, not
+the rule, decides the ordering, so a single-threshold robustness comparison
+answers a narrower question than it appears to. That is a statement about how
+the above evaluations should be read, not a claim that they are wrong.
+
+\paragraph{Phishing detection from URL and page content.}
+URL-only detectors exploit lexical and host-derived signals
+\cite{ahammad2022phishing,kara2022characteristics,rani2023feature}. Content-based
+detectors add structural page properties
+\cite{aljofey2022effective,guptta2022hybrid}. Combined approaches dominate recent
+results \cite{hamadouche2024combining,karim2023hybrid}. Aljofey et al.\ are
+closest to our setup, combining character-level URL sequences, hyperlink
+information and page text and reporting 96.76\% accuracy at a 1.39\%
+false-positive rate on 60{,}252 pages \cite{aljofey2022effective}. Chatterjee et
+al.\ design out-of-fold stacking explicitly to avoid leakage between URL and host
+branches \cite{chatterjee2026leakage}. Our feature design deliberately follows
+this consensus: the contribution here is not a new feature set, and using a
+conventional one makes the evaluation findings easier to transfer.
+
+%% ===================================================================
+\section{Data and leakage-aware splitting}\label{sec:split}
+%% ===================================================================
+
+\FloatBarrier
+\subsection{Corpus and cleaning}
+The corpus is CompPhish \cite{goenka2026compphish}; the external corpus used in
+Section~\ref{sec:results} is the 2021 phishing websites dataset
+\cite{ariyadasa2021dataset}.
+
+Three publicly archived corpora are used, all listed in Table~\ref{tab:data}.
+
+\begin{table}[htbp]
+\centering
+\caption{Datasets. Three corpora, each with a distinct role: one supplies every
+training and test number, one validates transfer with the pipeline frozen, and
+one is attacked under a frozen architecture to test whether the identifiability
+result replicates. Links are clickable in the electronic version.}
+\label{tab:data}
+\small
+\begin{tabular}{R{3.0cm}R{2.0cm}R{2.3cm}R{4.4cm}}
+\toprule
+Corpus & Role & Size & Archive \\
+\midrule
+CompPhish v4 \cite{goenka2026compphish} & primary: training, validation, test &
+15{,}358 samples with stored HTML, collected Sep 2024 -- Aug 2025 &
+\url{https://doi.org/10.17632/fmbs4kp9wz.4} \\
+\addlinespace
+Phishing Websites Dataset \cite{ariyadasa2021dataset} & external validation only,
+pipeline frozen & 80{,}000 instances; 18{,}354 usable after same-domain exclusion &
+\url{https://doi.org/10.17632/n96ncsr5g4.1} \\
+\addlinespace
+PhreshPhish & replication: architecture frozen, fusion weight re-tuned &
+20{,}000 rows (10{,}000 phishing, 10{,}000 benign) with HTML, collected Sep--Dec 2025 &
+\url{https://huggingface.co/datasets/phreshphish/phreshphish} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+CompPhish v4 \cite{goenka2026compphish} supplies 15{,}358 labelled samples with
+their stored HTML documents, collected between September 2024 and August 2025.
+Labels are $0 =$ legitimate, $1 =$ phishing. It is the only corpus used for
+training, model selection and the held-out test split. The 2021 Phishing Websites
+Dataset \cite{ariyadasa2021dataset}, collected three years earlier by different
+authors, is used exclusively for external validation with the pipeline frozen;
+it never informs training, hyperparameter choice or threshold selection.
+
+A third corpus, PhreshPhish, carries the replication. It is independently
+collected, ships its own HTML archive, and is used only after the architecture
+chosen on CompPhish is frozen: the two branch families are carried over without
+re-selection and only the fusion weight is re-tuned on PhreshPhish's own
+validation split. It contributes no training signal, no model choice and no
+threshold to any CompPhish result. What it does and does not establish is
+Section~\ref{sec:corpus2}; the limitation that survives it is stated in
+Section~\ref{sec:limitations}.
+
+Cleaning is reported in full because every later count depends on it. Of 15{,}358
+raw rows, 7 were removed as duplicate URLs with the same label, leaving 15{,}351
+clean rows (7{,}197 phishing, 8{,}154 legitimate) over 11{,}981 registrable
+domains. A further 241 rows were removed because byte-identical HTML carried
+conflicting labels. Of the remainder, 1{,}942 rows share HTML content with another
+row under a consistent label and were retained. The analysis set is 15{,}110 rows
+(7{,}001 phishing, 8{,}109 legitimate) over 11{,}831 registrable domains, with an
+HTML document present for every row.
+
+All HTML is treated as untrusted data. No document is rendered, no script
+executed, no URL fetched. Every page in this study is a stored artefact.
+
+\FloatBarrier
+\subsection{The identity key spans both modalities}
+Grouped splitting is standard practice in security machine learning once the
+unit of generalisation is larger than the row
+\cite{arp2022dos,kan2024tesseract,chatterjee2026leakage}, and temporal and
+spatial shift compound the problem when it is ignored
+\cite{zola2023temporal,ceschin2024stream}.
+
+Phishing campaigns are not independent samples. One actor registers many hosts
+under a registrable domain and serves near-identical pages from each. Two such
+rows are closer to two views of one observation than to two observations, and a
+split that assigns them independently measures memorisation.
+
+This matters more for multimodal data than for either modality alone, because the
+two modalities share the identity. We therefore group rows before splitting: two
+rows join the same group when they share a registrable domain, extracted with the
+Public Suffix List, \emph{or} when their HTML documents share a SHA-256 digest.
+Transitive closure over both relations by union-find gives 10{,}875 groups over
+15{,}110 rows.
+
+\FloatBarrier
+\subsection{Balanced group assignment}
+
+Assigning whole groups at random preserves disjointness but destroys class
+balance: over our corpus, naive group assignment produced test phishing shares
+between 0.30 and 0.53. We assign groups greedily, placing each next-largest group
+into the split that minimises
+\begin{equation}
+\mathrm{cost}(s) = \mathrm{fill}(s) + \tfrac{1}{2}\bigl|\,p(s)-p^{\star}\bigr|,
+\end{equation}
+where $\mathrm{fill}(s)$ is the proportion of split $s$'s quota already used,
+$p(s)$ its current phishing share and $p^{\star}$ the global share. The resulting
+partition is 10{,}578 / 2{,}266 / 2{,}266 rows with phishing shares
+0.4633 / 0.4634 / 0.4634, over 8{,}681 / 1{,}549 / 1{,}601 registrable domains.
+Disjointness is asserted programmatically. Model selection uses GroupKFold inside
+the training split; the test split is scored once, after selection.
+
+%% ===================================================================
+\section{Detector and combining rules}
+%% ===================================================================
+
+\FloatBarrier
+\subsection{Modality-specific branches}
+The feature design follows the consensus in the detector literature
+\cite{ahammad2022phishing,kara2022characteristics,rani2023feature,aljofey2022effective,guptta2022hybrid,hamadouche2024combining,karim2023hybrid}.
+
+The URL branch uses 26 features in four groups: character composition, domain and
+host structure, path and query structure, and entropy and token statistics. The
+HTML branch uses 37: 27 structural properties of the parsed document and 10
+cross-modal features comparing the document against the URL that served it
+(title--host agreement, off-domain resource and link ratios, distinct and
+unrecognised external domains, off-domain form actions).
+
+The cross-modal group is designed to separate ordinary third-party dependencies,
+such as content delivery networks, payment processors and analytics, from the
+inconsistencies that characterise credential harvesting. It is, by construction,
+blind to phishing hosted on a legitimate platform, where the form sits on the
+page's own domain. We return to this in Section~\ref{sec:limitations}.
+
+Seven families are trained on each branch: CatBoost, LightGBM, XGBoost, Extra
+Trees, HistGradientBoosting, Balanced Random Forest and an RBF-kernel SVM.
+Hyperparameters are selected by grid search under GroupKFold inside the training
+split, maximising PR-AUC. No eighth family is introduced at any stage. The
+selected branch models are Extra Trees for URL and XGBoost for HTML, both chosen
+on validation PR-AUC.
+
+\FloatBarrier
+\subsection{Four combining rules}
+All four are standard score-level operators
+\cite{pereira2023automatic,safont2020vector}.
+
+Given calibrated branch probabilities $p_U$ and $p_H$:
+\begin{align}
+\text{linear:}\quad & p = \alpha p_U + (1-\alpha)p_H \label{eq:lin}\\
+\text{mean:}\quad & p = \tfrac{1}{2}(p_U + p_H) \\
+\text{max-suspicion:}\quad & p = \max(p_U, p_H) \\
+\text{noisy-OR:}\quad & p = 1 - (1-p_U)(1-p_H)
+\end{align}
+The weight $\alpha$ is selected on validation PR-AUC over a grid from 0 to 1 in
+steps of 0.05, giving $\alpha = 0.60$ at validation PR-AUC 0.9821. The linear rule
+with this $\alpha$ is the decision configuration for all non-adversarial results.
+
+Equation~\eqref{eq:lin} is linear in the branch probabilities, so SHAP values
+computed in probability space on each branch decompose the fused probability
+exactly. We verify this numerically in Section~\ref{sec:xai} rather than
+asserting it.
+
+%% ===================================================================
+\section{Threat model}\label{sec:threat}
+%% ===================================================================
+
+Robustness claims require a stated adversary
+\cite{carlini2019evaluating,tramer2020adaptive}. Ours is defined by capability, cost
+and knowledge.
+
+\paragraph{Capability.}
+The attacker controls the artefact: the URL registered and the HTML served. They
+cannot alter the detector, its training data or its threshold. Twelve edit
+operators are available, six per modality. URL: prepend a benign subdomain, strip
+suspicious tokens, remove digit runs, remove hyphens, shorten the path (cost 1
+each), register a new short domain (cost 2). HTML: inject benign text, add
+internal links, add content-delivery-network resources, set a plausible title
+(cost 1 each), hide the form action, mask the password field (cost 2).
+
+\paragraph{Cost.}
+Costs are ordinal and reflect operational effort: edits requiring re-registration,
+or that degrade the page's function to a victim, cost more than cosmetic edits. A
+budget $B$ is spent across both modalities. Because the allocation across
+modalities turns out to drive our central result, allocations are enumerated
+exhaustively, over 49 distinct splits of the budget with a shared feature
+cache, rather than searched greedily.
+
+\paragraph{Knowledge.}
+The \emph{adaptive} attacker knows the deployed rule and optimises against it.
+The \emph{blind} attacker optimises against a fixed surrogate. The literature is
+unambiguous that the former is the standard
+\cite{carlini2019evaluating,tramer2020adaptive,athalye2018obfuscated}; we report
+both so the cost of the weaker protocol is readable directly.
+
+\paragraph{Metric.}
+Cost to evade at 50\% (CTE@50): the budget at which detection of attacked
+phishing pages falls to half its clean value. Where detection does not halve
+within the maximum budget, the observation is censored and reported as such, never
+imputed.
+
+All rules are calibrated to a \emph{common} clean false-positive rate before
+attack. Comparing robustness at different false-positive rates compares
+thresholds, not rules, which is precisely the error this paper documents. Edits
+are applied to the artefact rather than to the feature vector, the distinction
+Apruzzese et al.\ draw between problem-space and feature-space perturbations
+\cite{apruzzese2022spacephish,lore2026heuristic}.
+
+%% ===================================================================
+\section{Results}\label{sec:results}
+%% ===================================================================
+
+\FloatBarrier
+\subsection{Detection performance}
+
+Table~\ref{tab:main} and Figure~\ref{fig:models} report the held-out test split of
+2{,}266 rows (1{,}050 phishing, 1{,}216 legitimate).
+
+\begin{table}[htbp]
+\centering
+\caption{Test-split performance. The split was scored once, after all selection.}
+\label{tab:main}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Configuration & $F_1$ & FPR & ROC-AUC & PR-AUC & Recall \\
+\midrule
+Fusion ($\alpha=0.60$) & 0.9519 & 0.0600 & \FUSIONROC & 0.9882 & 0.9714 \\
+HTML-CatBoost     & 0.9144 & 0.0962 & 0.9752 & 0.9716 & 0.9362 \\
+URL-ExtraTrees     & 0.9062 & 0.0814 & 0.9698 & 0.9687 & 0.9067 \\
+HTML-XGBoost      & 0.8981 & 0.1283 & 0.9718 & 0.9663 & 0.9362 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_model_comparison.png}
+ \caption{All fifteen configurations on the identical held-out split, ordered by
+ $F_1$. The fused configuration is highlighted. Metrics in this range are drawn
+ as points rather than bars: several configurations differ by less than the
+ partition variance reported in Section~\ref{sec:variance}.}
+ \label{fig:models}
+\end{figure}
+
+Fusion outperforms both branches with statistical support. Against
+URL-ExtraTrees, fusion is correct where the branch is wrong on 115 test rows and
+wrong where the branch is correct on 25 (McNemar $p = 5.4\times10^{-14}$,
+Holm-adjusted \cite{holm1979simple}
+$8.7\times10^{-14}$; DeLong \cite{delong1988comparing} $p = 3.9\times10^{-18}$). Against
+HTML-XGBoost the counts are 174 and 58 (McNemar $p = 4.3\times10^{-14}$; DeLong
+$p = 3.1\times10^{-12}$). Discrimination and calibration are shown in
+Figure~\ref{fig:roc}; calibration and the decision structure are in
+Figures~S5 and~S6 of the supplementary material.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_roc_pr_curves.png}
+ \caption{ROC and precision--recall curves on the held-out split.}
+ \label{fig:roc}
+\end{figure}
+
+\FloatBarrier
+\subsection{The headline number is a distribution}\label{sec:variance}
+
+The $F_1$ of 0.9519 is the best of ten independent partitions. Across all ten,
+$F_1 = 0.9475 \pm 0.0069$ (Figure~\ref{fig:seed}). A domain-cluster bootstrap over
+test groups, resampling whole domains because rows within a domain are not
+independent, gives a 95\% interval of $[0.9166, 0.9678]$ over 1{,}000 resamples.
+We report the mean and the interval as the result.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.68\columnwidth]{fig_split_seed_variance.png}
+ \caption{Test $F_1$ across five independent partitions, with the
+ standard-deviation band and the domain-cluster bootstrap interval. Differences
+ smaller than this band are not interpretable.}
+ \label{fig:seed}
+\end{figure}
+
+\FloatBarrier
+\subsection{What the splitting protocol is worth}\label{sec:leakage}
+
+Holding model, hyperparameters and corpus fixed and varying only the splitting
+protocol over ten seeds gives Table~\ref{tab:leakage} and Figure~\ref{fig:leak}.
+
+\begin{table}[htbp]
+\centering
+\caption{Effect of the splitting protocol. Model, hyperparameters and corpus are
+identical; only the assignment of rows differs. Ten seeds.}
+\label{tab:leakage}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Protocol & Leaked test rows & $F_1$ & FPR & PR-AUC \\
+\midrule
+P1 random rows    & 25.1\% & $0.9354 \pm 0.0034$ & 0.0554 & 0.9818 \\
+P2 random groups   & 0\%  & $0.8928 \pm 0.0127$ & 0.0424 & 0.9604 \\
+P3 balanced, disjoint & 0\%  & $0.8995 \pm 0.0085$ & 0.0814 & 0.9657 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.73\columnwidth]{fig_leakage_protocol_comparison.png}
+ \caption{Distribution of test $F_1$ over ten seeds under each splitting
+ protocol. The leakage-free protocol scored lower on all ten paired seeds.}
+ \label{fig:leak}
+\end{figure}
+
+Random row splitting leaves a quarter of the test set sharing a registrable domain
+with training. It inflates $F_1$ by $+0.0359$ and PR-AUC by $+0.0161$ relative to
+the balanced domain-disjoint protocol, and understates the false-positive rate by
+$0.026$. The effect is systematic: the leakage-free protocol scored lower on all
+ten paired seeds (Wilcoxon signed-rank, statistic $0.0$, $p = 0.0020$; the
+non-parametric paired comparison recommended for this setting
+\cite{demsar2006statistical}).
+
+An inflation of $+0.0359$ exceeds the margin by which most recent phishing papers
+claim to improve on their predecessors.
+
+\FloatBarrier
+\subsection{Explanations, and whether they are faithful}\label{sec:xai}
+
+Because fusion is linear in branch probabilities, SHAP values
+\cite{lundberg2017unified} computed in
+probability space decompose the fused probability exactly. Over 1{,}000 test
+rows, the maximum reconstruction error is $8.8\times10^{-8}$: the attribution is
+exact to numerical precision, not approximate. Figure~\ref{fig:shap} shows the
+per-branch attributions.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.62\columnwidth]{fig_shap_beeswarm_url.png}\\[1.0ex]
+ \includegraphics[width=0.62\columnwidth]{fig_shap_beeswarm_html.png}
+ \caption{SHAP attributions in probability space for the URL branch (top) and
+ the HTML branch (bottom). In the HTML branch, title--host agreement is the
+ second-strongest contributor, while the explicit cross-modal disagreement
+ aggregate ranks last of the fifteen shown, consistent with the ablation in
+ Section~\ref{sec:ablation}.}
+ \label{fig:shap}
+\end{figure}
+
+Explanations that are merely plausible are not evidence. Suppressing the five
+features SHAP ranks highest moves the predicted probability by 0.1653 on average,
+against 0.0642 for five random features over 50 draws (Wilcoxon
+$p < 10^{-130}$; Figure~S7 of the supplementary material). The ranking is computed on validation
+and applied to held-out rows, so the test does not reuse the data that produced
+the ranking.
+
+The ranked URL features are subdomain count, host length, URL entropy, host
+entropy and URL length, with directions consistent with domain knowledge: absent
+HTTPS, high digit proportion, many hyphens and suspicious top-level domains all
+push towards phishing, and a suspicious TLD carries the largest single effect. One
+direction is not intuitive: a high special-character proportion pushes towards
+\emph{legitimate}. The plausible reading is that legitimate URLs in this corpus
+carry long query strings while phishing URLs have short paths, making the
+direction corpus-specific. We flag it rather than explain it away.
+
+\FloatBarrier
+\subsection{Ablation}\label{sec:ablation}
+
+Figure~\ref{fig:abl} reports the feature-group ablation. Removing the domain and
+host group costs most ($F_1$ $0.9062 \rightarrow 0.8645$); the entropy and token
+group is nearly free to remove ($-0.0085$).
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.89\columnwidth]{fig_ablation.png}
+ \caption{Feature-group ablation, as change against the best configuration.
+ $F_1$ and PR-AUC are shown together because they disagree for the cross-modal
+ group.}
+ \label{fig:abl}
+\end{figure}
+
+The cross-modal group is the honest case. Added to the 27 structural HTML
+features it improves $F_1$ by $+0.0174$ and PR-AUC by $+0.0046$. The $F_1$ gain
+is larger than the $\pm 0.0069$ partition variance of Section~\ref{sec:variance};
+the PR-AUC gain is not. The cross-modal
+features are not worthless: title--host agreement is the second-strongest HTML
+contributor by SHAP magnitude (Figure~\ref{fig:shap}), and the external resource
+and link ratios rank high. What the ablation shows is that the explicit
+disagreement aggregate adds little \emph{beyond its own components}. We state this
+rather than claiming cross-modal inconsistency as a contribution it does not
+support.
+
+\FloatBarrier
+\subsection{External validation}
+
+We evaluate the frozen pipeline, with no refitting, no recalibration and the threshold
+carried over, on an independent 2021 phishing corpus \cite{ariyadasa2021dataset}.
+Rows sharing a registrable domain with CompPhish training data are excluded;
+1{,}646 rows were removed, leaving 18{,}354.
+
+Ranking transfers: ROC-AUC 0.9322 and PR-AUC 0.9427 on a corpus collected three
+years earlier by different authors. The threshold does not. At the
+CompPhish-derived threshold of 0.43 the detector reaches recall 0.9599 but a
+false-positive rate of \textbf{0.4554}: it flags nearly half of all legitimate
+pages. Precision falls to 0.7054 and $F_1$ to 0.8132, with Brier 0.1258 and ECE
+0.1366. Accuracy on the external corpus is 0.7655.
+
+This is a useful negative result. The learned ordering of pages generalises; the
+operating point does not, and the operating point is exactly the quantity
+Section~\ref{sec:sweep} shows to govern robustness conclusions.
+
+\FloatBarrier
+\subsection{The corpus authors' own feature set}\label{sec:authorsbaseline}
+
+CompPhish ships 70 engineered features of its own. A detector built on them is
+the baseline this work most needs to clear, and the comparison is rarely made in
+papers that use the corpus. We fit the same family on those 70 features, on the
+identical leakage-aware split, and compare on the same 2{,}266 test rows.
+
+\begin{table}[htbp]
+\centering
+\caption{The fused detector against a detector built on the 70 features that
+ship with the corpus, on identical splits and test rows.}
+\label{tab:authors}
+\begin{tabular}{lccc}
+\toprule
+Configuration & $F_1$ & FPR & ROC-AUC \\
+\midrule
+Fusion (URL + HTML), 63 features & 0.9519 & 0.0600 & 0.9897 \\
+Corpus authors' 70 features      & 0.9329 & 0.0395 & 0.9890 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The $F_1$ gap favours fusion, and McNemar on the paired decisions is significant
+($p = 0.0034$; 85 rows where fusion is right and the baseline wrong, 50 the
+other way). \textbf{But DeLong on the two ROC curves gives $p = 0.52$.} The two
+detectors rank pages equally well. The $F_1$ difference comes from where the
+threshold sits, not from better discrimination, and we do not claim otherwise.
+
+This matters for how the rest of the paper should be read. Our contribution is
+not a better feature set; it is the evaluation result in
+Section~\ref{sec:roccontrol}. A reader who wants a stronger phishing detector
+will not find one here. A reader who wants to know whether their own robustness
+comparison is identifiable will.
+
+\FloatBarrier
+\subsection{Learned representations as a baseline}
+
+To check that hand-crafted features are not a weaker version of a learned
+representation, all seven families are trained on character $n$-grams of the URL
+(TF-IDF over 3--5 grams, 60{,}000 features, reduced to 128 components by
+truncated SVD, fitted on training rows only; Figure~S8 of the supplementary material). The fused
+hand-crafted detector retains a clear advantage: ROC-AUC 0.9897 against 0.9481,
+DeLong $p = 7.6\times10^{-28}$, with 260 rows where fusion is correct and the
+learned representation wrong against 55 the other way (McNemar
+$p = 1.4\times10^{-30}$).
+
+\FloatBarrier
+\subsection{Robustness: what non-adaptive evaluation hides}\label{sec:adaptive}
+
+All four rules are calibrated to a clean validation false-positive rate of 5.0\%
+before attack. At that point they differ in clean recall (linear 0.9181, mean
+0.8981, max-suspicion 0.8819, noisy-OR 0.8752), so the comparison is already
+controlled for the threshold. Figure~\ref{fig:evasion} shows detection falling
+with attacker budget; Table~\ref{tab:cte} and Figure~\ref{fig:robust} give the
+cost to evade.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.76\columnwidth]{fig_evasion_curves.png}
+ \caption{Detection rate on attacked phishing pages against attacker budget.}
+ \label{fig:evasion}
+\end{figure}
+
+\paragraph{Fusion is the most fragile configuration, not the most robust}
+Comparing the three deployed configurations rather than the four combining
+rules gives a result we did not expect and report as it stands. Under the
+adaptive attack the fused detector falls from 0.968 detection at zero budget to
+0.005 at budget 16, a loss of 0.963. The URL branch alone falls from 0.910 to
+0.000. The HTML branch alone falls from 0.927 to 0.912: a loss of
+\textbf{0.015}.
+
+The configuration with the best clean performance is therefore the one that
+collapses most completely under attack, and the weakest single branch is the
+one that survives. We do not have a mechanism for this that we have tested, and
+we decline to supply one: the attack operators available to the URL modality are
+cheap and numerous, so any configuration weighting URL evidence at
+$\alpha = 0.60$ inherits that exposure, but we have not isolated that as the
+cause. What the measurement does establish is that clean accuracy and
+adversarial robustness are not merely imperfectly correlated here; on these
+three configurations they are ordered in opposite directions.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Cost to evade at 50\% detection loss, at a matched 5\% clean
+false-positive rate.}
+\label{tab:cte}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Combining rule & Adaptive & Blind & Overstatement \\
+\midrule
+linear ($\alpha$ tuned) & 6.57 & 13.62 & $+7.05$ \\
+max-suspicion      & 6.91 & 12.54 & $+5.63$ \\
+mean          & 7.33 & 13.70 & $+6.37$ \\
+noisy-OR        & 7.43 & 13.10 & $+5.67$ \\
+\midrule
+mean over rules     & 7.06 & 13.24 & $+6.18$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.76\columnwidth]{fig_robust_combiners.png}
+ \caption{Robustness of the four combining rules at a matched clean
+ false-positive rate, under adaptive and blind attackers.}
+ \label{fig:robust}
+\end{figure}
+
+A blind attacker reports nearly twice the cost of evasion an adaptive one
+achieves: 13.24 against 7.06 budget units on average, an overstatement of 6.18,
+a factor of $1.88$. A paper evaluating only against a fixed surrogate would
+report a detector almost twice as expensive to evade as it is. This replicates, for discrete artefact edits, what
+the adversarial-examples literature established for continuous perturbations
+\cite{tramer2020adaptive,athalye2018obfuscated,mujkanovic2023gnn}.
+
+We also compare a detector trained on a contaminated split against one trained on
+a clean split, attacked identically (Figure~\ref{fig:leakeva}): leakage and
+evasion interact, and a leaked evaluation does not merely inflate clean accuracy.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.86\columnwidth]{fig_leakage_vs_evasion.png}
+ \caption{The same family trained on a contaminated and on a clean split, then
+ attacked identically.}
+ \label{fig:leakeva}
+\end{figure}
+
+\FloatBarrier
+\subsection{The central result: the ordering inverts}\label{sec:sweep}
+
+If Table~\ref{tab:cte} were the whole story, noisy-OR would be the rule to
+deploy. It is not. Table~\ref{tab:sweep} and Figure~\ref{fig:sweep} repeat the
+entire calibrate-and-attack procedure across the operating range.
+
+\begin{table}[htbp]
+\centering
+\caption{Cost to evade at 50\% detection loss by target clean false-positive
+rate. Each column is a complete recalibration followed by an adaptive attack.
+Highest in each column in bold. An n/a marks a censored cell: detection never
+fell to half within the maximum budget of 16, so the rule is \emph{at least}
+that robust and the entry is a lower bound, not a missing value. The full
+fourteen-point sweep is in the released tables. The grid samples fifteen
+operating points; at the fifteenth all four rules are censored, so it supports
+no cost comparison and is omitted here. The identifiability analysis of
+Section~\ref{sec:identifiability} uses detection rather than cost to evade and
+so retains all fifteen.}
+\label{tab:sweep}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+Rule & 0.5\% & 1\% & 2\% & 5\% & 10\% & 15\% & 20\% \\
+\midrule
+linear ($\alpha$ tuned) & \textbf{2.17} & 2.55 & \textbf{5.25} & 6.57 & 8.88 & 10.81 & 12.11 \\
+max-suspicion & 1.90 & \textbf{2.96} & 4.15 & 6.91 & 10.15 & 11.76 & n/a \\
+mean          & 1.72 & 1.97 & 3.88 & 7.33 & \textbf{10.43} & \textbf{14.26} & n/a \\
+noisy-OR      & 1.94 & 2.13 & 4.30 & \textbf{7.43} & 10.42 & 13.91 & n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[height=0.80\textheight,keepaspectratio]{fig_operating_point_sweep.png}
+ \caption{The ordering of the four combining rules across the operating range.
+ \textbf{(A)} Rank rather than cost: on a cost axis the four curves sit within
+ a couple of budget units for most of the range and the crossings disappear
+ into the ink, so each inversion is drawn here as a line crossing, with the
+ measured cost to evade printed beside every marker. \textbf{(C)} The margin
+ between the best and second-best rule at each point; where it is short the
+ leader is not a recommendation. \textbf{(B)} The Inversion Index broken into
+ its six rule pairs, so the count can be checked rather than taken on trust.
+ Each point is a complete recalibration followed by an adaptive attack.}
+ \label{fig:sweep}
+\end{figure}
+
+The weighted linear rule has the highest cost to evade at a 0.5\% operating
+point and the lowest at 15\%, where the mean rule, the \emph{worst} choice at
+0.5\%, is the best by a margin of $3.45$ budget units. At 20\% the three
+other rules are censored, so linear is there strictly the least robust of the
+four rather than the only one measurable. The leader changes hands repeatedly
+across the sweep, and no rule dominates anywhere.
+
+The margins deserve their own sentence, because an inversion between two
+near-identical rules is a weaker finding than one between well-separated rules.
+At a 10\% false-positive rate the best and second-best differ by $0.01$ budget
+units, which is no recommendation at all; at 15\% they differ by $2.50$, which
+is. We report the sweep rather than a point for exactly this reason, and
+Figure~\ref{fig:sweep}C plots the margin so a reader can see where the leader
+is meaningful.
+
+The consequence for the fusion literature is direct. A paper reporting one
+combining rule as more robust than another, without stating the false-positive
+rate at which both were calibrated, has reported a property of its threshold
+choice. Our own Table~\ref{tab:cte} is an instance: read alone it recommends
+max-suspicion, and that recommendation is valid only at 5\%.
+
+\FloatBarrier
+\subsection{Is the inversion anything more than ROC non-dominance?}\label{sec:roccontrol}
+
+Section~\ref{sec:sweep} established that every pairwise ordering reverses
+somewhere in the operating range. Taken alone that is not a finding. Provost and
+Fawcett showed a quarter of a century ago that ROC curves cross and that the
+better classifier is therefore a function of the operating point
+\cite{provost2001robust}. If the rules whose adversarial ordering reverses are
+simply rules whose clean ROC curves cross at the same place, we have measured
+the classical result in cost units and should say so.
+
+The control is direct. The sweep gives, at each of the 15 operating points, both
+the clean recall of every rule at its calibrated threshold and the cost to evade
+it under adaptive attack. For every interval of the sweep in which the
+\emph{adversarial} ordering of two rules reverses, we ask whether the
+\emph{clean} ordering reverses over that same interval. Two outcomes are
+possible for each reversal:
+
+\begin{itemize}
+\item \textbf{ROC-explained.} Both orderings flip. The clean curves cross where
+the adversarial ones do, and the reversal is ordinary non-dominance.
+\item \textbf{Adversarial-specific.} The clean ordering holds while the
+adversarial ordering reverses. Clean ROC geometry does not predict this
+reversal, and the classical result does not account for it.
+\end{itemize}
+
+Only the second kind is evidence beyond prior work. The test is one pass over
+tables already computed, it adds no experiment, and it can return zero.
+
+\begin{table}[htbp]
+\centering
+\caption{The ROC-dominance control. For each reversal of the adversarial
+ordering across an interval of the operating sweep, whether the clean ordering
+reverses over the same interval.}
+\label{tab:roccontrol}
+\begin{tabular}{lr}
+\toprule
+Reversals of the adversarial ordering & 14 \\
+\midrule
+Clean ordering also reverses (ROC non-dominance) & 2 \\
+Clean ordering holds (not predicted by clean ROC) & 12 \\
+\midrule
+Share adversarial-specific & 86\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Twelve of the fourteen reversals survive the control. For those twelve the
+ranking by clean recall is stable across the interval while the ranking by cost
+to evade changes sign, so the attacker's presence, and not the geometry of the
+clean curves, is what reorders the rules. The two that do not survive are
+reported as what they are: both involve the mean and noisy-OR rules, whose clean
+recall margins over those intervals are $0.011$ and $-0.008$, small enough that
+the clean curves are effectively touching.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_roc_dominance_control.png}
+\caption{Every reversal of the adversarial ordering, one bar per reversal,
+spanning the cost-to-evade margin between the two rules at the two ends of the
+interval. A bar crossing zero is a reversal. Colour marks the verdict: the
+reversals in the highlighted colour are those for which the clean ordering held,
+which clean ROC geometry does not predict.}
+\label{fig:roccontrol}
+\end{figure}
+
+Two caveats belong with this result. First, the control tests whether clean
+\emph{recall} at the calibrated threshold reverses; a reviewer may reasonably
+ask for the same test against the full ROC convex hull rather than against the
+ordering at the operating point, and we agree that would be stronger. Second,
+the two ROC-explained reversals show the test is not degenerate: it does
+separate the cases, and a corpus where every reversal fell into that category
+would have told us the inversion was not ours to claim.
+
+\subsection{The second condition: where the attacker spends}\label{sec:allocation}
+
+Section~\ref{sec:roccontrol} establishes that the operating point governs the
+ordering, and that most of the reversals are not clean ROC geometry. The
+remedy the threshold-aware literature prescribes follows directly: calibrate
+every rule to one false-positive rate and compare there. Table~\ref{tab:cte}
+does exactly that.
+
+It is not enough, because the adversary makes a second choice. A budget of $B$
+can be spent entirely on the URL, entirely on the page, or split between them,
+and nothing in an evaluation states which. Our threat model enumerates all 49
+splits of the budget across the two branches (Section~\ref{sec:threat}), so the
+question can be asked directly: with every rule held at the same clean
+false-positive rate of 5\%, does the ordering depend on where the budget goes?
+
+\begin{table}[htbp]
+\centering
+\caption{Detection rate on attacked phishing pages when the whole budget of six
+operators is spent on one branch. Every rule sits at the same clean 5\%
+false-positive rate, so this is not a comparison of thresholds.}
+\label{tab:alloc}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Combining rule & URL only & HTML only & Difference \\
+\midrule
+linear ($\alpha$ tuned) & 0.000 & \textbf{0.907} & $-0.907$ \\
+mean                    & 0.533 & 0.887 & $-0.353$ \\
+noisy-OR                & 0.800 & 0.847 & $-0.047$ \\
+max-suspicion           & \textbf{0.827} & 0.747 & $+0.080$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+It does, and not marginally. The weighted linear rule detects $0.907$ of
+attacked pages when the budget goes entirely to the page and \emph{nothing at
+all} when the same budget goes entirely to the URL. Max-suspicion is the only
+rule that fares better under the URL-concentrated attack than under the
+HTML-concentrated one, which is what its algebra predicts: it reads the larger
+of the two scores, so suppressing one branch buys the attacker nothing until
+that branch is the smaller one. Across the budget range, 15 of 29 rule-pair
+comparisons reverse between a URL-only and an HTML-only attack of equal size
+(Figure~\ref{fig:alloc}a). Clean performance is identical across the four rules
+by construction, so no part of this ordering can be read off the clean
+operating point.
+
+\subsection{Direction, or displacement?}\label{sec:kittler}
+
+A reversal under attack is not yet evidence that the attacker's \emph{choice}
+matters. A concentrated attack also moves the scores further than a split one,
+and a rule might simply be sensitive to the size of the displacement. The
+classical sensitivity analysis of these rules assumes exactly that kind of
+error: Kittler et al.\ \cite{kittler1998combining} perturb the branch posteriors
+with zero-mean noise arriving on both branches at once, and conclude that the
+sum rule is the most resilient.
+
+The control holds the displacement fixed and varies only its direction. For
+every page we measure how far the adversary actually moved the two branch
+scores, then redraw a displacement of exactly that magnitude with the sign and
+the branch split chosen at random, averaged over 400 draws. Any difference in
+detection is then attributable to direction, not size.
+
+\begin{table}[htbp]
+\centering
+\caption{Detection lost to the \emph{direction} of the perturbation: symmetric
+minus adversarial at matched displacement, with 95\% bootstrap intervals over
+2{,}000 resamples of the attacked pages. Condition: six operators on the URL
+branch, mean displacement $0.844$.}
+\label{tab:kittler}
+\small
+\begin{tabular}{lrr}
+\toprule
+Combining rule & Gap & 95\% interval \\
+\midrule
+linear ($\alpha$ tuned) & $+0.750$ & $[0.680,\ 0.820]$ \\
+mean                    & $+0.301$ & $[0.227,\ 0.380]$ \\
+max-suspicion           & $-0.067$ & $[-0.147,\ 0.014]$ \\
+noisy-OR                & $-0.059$ & $[-0.147,\ 0.027]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two averaging rules lose substantially more detection to an adversarial
+perturbation than to a symmetric one of the same size, and their intervals
+exclude zero. The two selection rules do not: their intervals span zero, so on
+this evidence they do not distinguish the error models at all. The pattern is
+the one the algebra suggests. An averaging rule has a constant gradient in each
+branch, so an adversary can align with it; a rule whose gradient switches off
+when the attacked branch stops being decisive gives the adversary nothing to
+align with.
+
+One caveat belongs with the table. The linear rule's gap of $+0.750$ is
+inflated by a floor: its adversarial detection is exactly $0.000$ and cannot
+fall further.
+
+\paragraph{The control across every allocation.}
+Three conditions are a thin base for a claim about error models, so we repeat
+the control at all 49 allocations. The two models name a different most-robust
+rule in \textbf{14 of 49}. Over the whole grid the adversarial model names the
+linear rule in 32 conditions, max-suspicion in 11, mean in 5 and noisy-OR in 1;
+the symmetric model names linear in 34, mean in 10 and max-suspicion in 5. It
+never names noisy-OR, and it prefers the mean rule where the adversarial model
+prefers max-suspicion. Kittler et al.\ conclude that the sum rule is the most
+resilient \cite{kittler1998combining}; the symmetric model reproduces that
+preference on our data and the adversarial model does not.
+
+The disagreements are not scattered. They concentrate where the attack is
+URL-weighted: 10 of 21 URL-heavy allocations ($k_U > k_H$) against 4 of 28
+elsewhere (Fisher's exact, odds ratio $5.45$, $p = 0.023$). More sharply, at
+$k_U \leq 1$ the two models never disagree, in 14 of 14 conditions, while at
+$k_U \geq 2$ they disagree in 14 of 35 ($p = 0.0045$). The linear rule weights
+the URL branch most at $\alpha = 0.60$, so the disagreement appears where the
+algebra above says it should.
+
+The control's own premise also holds across the grid. Mean displacement is
+statistically indistinguishable between the conditions where the models agree
+and those where they do not (medians $0.305$ and $0.345$, Mann--Whitney
+$p = 0.99$), so the disagreement cannot be attributed to the adversary simply
+moving the scores further. At three conditions that alternative could not be
+excluded; at 49 it can. What we still do not claim is that direction matters
+everywhere: in 35 of 49 conditions the two error models agree, and the result is
+a statement about where they part company, not a blanket one.
+
+\subsection{Both conditions together: the comparison is not identified}\label{sec:identifiability}
+
+The two conditions can now be swept together. For each of 15 operating points
+and each of 49 budget allocations we recalibrate, attack, and record which rule
+wins: 735 cells in all. All four rules win somewhere, and not rarely: the
+weighted linear rule in 405 cells, mean in 214, max-suspicion in 78 and
+noisy-OR in 38.
+
+For each axis we ask how often two cells that differ \emph{only} along that axis
+name the same winner. A value of $1.0$ would mean the axis is irrelevant. Against
+it we place a permutation null that makes the rules exchangeable within each
+cell while keeping their detection values, following the device used for ranking
+instability under protocol shift in benchmarking work; the null is not claimed as
+new here.
+
+\begin{table}[htbp]
+\centering
+\caption{Winner agreement along each axis, against a permutation null
+(300 permutations). Agreement above the null means the ranking carries real
+structure; agreement below $1.0$ means real instability. Both hold here.}
+\label{tab:ident}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Axis swept & Agreement & Null & Instability & \shortstack[r]{Conditions\\$>1$ winner} \\
+\midrule
+Operating point & 0.536 & 0.284 {\scriptsize $[0.269, 0.301]$} & 0.464 & 85.7\% \\
+Allocation      & 0.520 & 0.332 {\scriptsize $[0.317, 0.350]$} & 0.480 & \textbf{100\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three things follow, and the third is the paper's central claim.
+
+The rankings are not noise. Both axes sit well above their nulls, by $+0.252$
+and $+0.187$, so there is real and reproducible structure in which rule wins
+where. The instability is also not noise: both axes sit far below $1.0$, leaving
+close to half of all pairwise comparisons in disagreement.
+
+The two axes are of almost equal weight. Sweeping the operating point with the
+allocation held fixed leaves $0.464$ disagreement; sweeping the allocation with
+the operating point held fixed leaves $0.480$. The condition the literature
+already knows about and the condition it does not are, on this corpus, equally
+destabilising, and the second is marginally worse.
+
+And fixing the operating point does not identify the comparison. At
+\emph{every one} of the fifteen operating points tested, the winning rule still
+depends on how the attacker divides its budget. The prescribed remedy removes
+one of two free conditions. A robustness claim about a combining rule is
+identified only when both are stated.
+
+Two of those three readings require a qualification that the index cannot
+supply, and Section~\ref{sec:effectsize} supplies it. The claim that the two
+axes are of almost equal weight does not survive it; the claim that the
+allocation is a free condition does, and is strengthened.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_combiner_allocation.png}
+ \caption{(a) Detection against budget spent on a single branch, every rule at
+ one clean false-positive rate; solid is the URL branch attacked, dashed the
+ HTML branch. The weighted linear rule falls to zero under a URL-concentrated
+ attack and is almost untouched by an HTML-concentrated one of equal size.
+ (b) Detection lost to the direction of the perturbation at matched
+ displacement, with 95\% bootstrap intervals; the averaging rules exclude zero,
+ the selection rules do not.}
+ \label{fig:alloc}
+\end{figure}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_condition_identifiability.png}
+ \caption{(a) The winning rule in all 735 cells of the operating-point by
+ budget-allocation grid. Every colour appears throughout: no region of the grid
+ has a stable winner. (b) Winner agreement along each axis against its
+ permutation null. Both observed values sit above the null, so the ranking has
+ structure, and far below $1.0$, so the instability is real.}
+ \label{fig:ident}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{How much of that index is a real margin?}\label{sec:effectsize}
+
+The index of Section~\ref{sec:identifiability} is the paper's headline number,
+so it deserves the hardest question we can put to it, and the hardest question
+is whether it measures what its name says.
+
+An instability index built from winner changes has a failure mode that the
+index itself cannot report. If two rules are separated by a thousandth of a
+point of detection in a cell, which of them is named the winner is decided by
+a handful of pages, and resampling those pages would often name the other. An
+axis along which the rules are tied everywhere produces winner changes in
+almost every pair, and the index rises towards its maximum. A high value is
+therefore consistent with two opposite situations: rules that genuinely
+reverse, and rules that never separate at all. Section~\ref{sec:identifiability}
+does not distinguish them, and neither does the permutation null, which
+preserves each cell's detection values and so preserves its ties.
+
+We therefore measure the margin behind every winner. In each of the 735 cells
+we resample the attacked pages binomially and record the 2.5th percentile of
+the winner's lead over the runner-up. A cell is \emph{decisive} when that
+percentile stays above zero: the winner would still win if the attacked pages
+had fallen differently.
+
+\begin{table}[htbp]
+\centering
+\caption{Winner margins across the 735-cell grid, and the instability index
+recomputed over decisive cells alone with its null rebuilt on the same
+restricted set.}
+\label{tab:effectsize}
+\small
+\begin{tabular}{lrr}
+\toprule
+ & Corpus 1 & Corpus 2 \\
+\midrule
+Cells decisive & 86 of 735 (11.7\%) & \textbf{0 of 735} \\
+Median winner margin & $0.0067$ & $0.0000$ \\
+Median spread across the four rules & $0.0666$ & $0.0133$ \\
+\midrule
+Instability, operating point (all cells) & $0.464$ & $0.587$ \\
+Instability, operating point (decisive only) & $\mathbf{0.000}$ & not defined \\
+Instability, allocation (all cells) & $0.480$ & $0.537$ \\
+Instability, allocation (decisive only) & $\mathbf{0.409}$ & not defined \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Most of the grid does not separate} Only 86 of 735 cells are
+decisive. Across the whole grid the median winner leads the runner-up by
+$0.0067$ detection, which is six attacked pages in a thousand. The unrestricted
+index of Section~\ref{sec:identifiability} is therefore counting a large number
+of comparisons that no amount of care in the protocol would make repeatable.
+This is a limitation of our own headline number, and we found it by looking for
+it rather than being shown it.
+
+\paragraph{The decisive cells are not scattered} Where the rules do separate
+they separate widely: among decisive cells the median spread between best and
+worst rule is $0.2333$ and the smallest surviving lead is $0.0533$. The
+decisive cells concentrate at strict operating points, all 86 at a
+false-positive rate of 8\% or below and 76 of them between 0.5\% and 4\%, and
+at the extremes of the allocation axis, where the share of decisive cells runs
+from 26.7\% at six URL operators down to 4.8\% at five. Only two of the four
+rules ever win a decisive cell: the weighted linear rule in 58 and
+max-suspicion in 28. Mean and noisy-OR win 252 cells between them on the
+unrestricted grid and not one with a margin that survives resampling.
+
+\paragraph{The two axes are not equivalent after all} Recomputing the index
+over decisive cells alone, with the permutation null rebuilt on the same
+restricted set, separates the two axes completely. Along the operating-point
+axis, 140 pairs of decisive cells differ only in their false-positive rate, and
+every one of them names the same winner: agreement $1.0000$ against a null of
+$0.5468$, instability $0.0000$. Along the allocation axis, 513 pairs differ only
+in how the budget is divided, agreement is $0.5906$ against a null of $0.5580$,
+and instability is $0.4094$, essentially unchanged from the unrestricted
+$0.480$.
+
+The same asymmetry appears when the grid is read condition by condition. Twenty
+allocations hold two or more decisive cells, and in all twenty the winner is
+identical at every operating point at which the comparison separates: there are
+no exceptions. Nine operating points hold two or more decisive cells, and at six
+of them the winner changes as the allocation moves.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_decisive_cells.png}
+ \caption{(a) All 735 cells. The 86 decisive ones carry the marker of the rule
+ that wins them; the remaining 649 are grey. Decisive cells sit at strict
+ operating points and at the extremes of the allocation axis, and each column
+ is a single colour. (b) Among conditions holding at least two decisive cells,
+ the winner is constant across the operating point in all 20 allocations, and
+ changes across the allocation at 6 of 9 operating points.}
+ \label{fig:decisive}
+\end{figure}
+
+This sharpens the paper's claim and narrows it at the same time. Where the
+rules are far enough apart for the comparison to mean anything, the operating
+point does not decide which rule is most robust; the allocation does, and it is
+the condition the evaluation never states. But that holds over 11.7\% of the
+grid, at low false-positive rates, between two of the four rules. Outside that
+region the honest answer is that the rules are not distinguishable, which is
+itself a useful thing for a practitioner to know and is not what either the
+unrestricted index or a clean-accuracy table would have reported.
+
+We are not aware of this check being applied to ranking-instability indices in
+the adversarial-evaluation literature, though the underlying statistical point
+is old: Dem\v{s}ar's framework for comparing classifiers over multiple datasets
+exists precisely because an observed ordering needs a significance criterion
+before it is interpreted \cite{demsar2006statistical}. What is specific here is
+the unit. Dem\v{s}ar gives a global test over datasets; the quantity at issue in
+a condition grid is whether each individual cell's winner is determined, and the
+index is a function of those per-cell determinations. An index computed over
+undetermined cells inherits their indeterminacy and reports it as instability.
+
+\FloatBarrier
+
+\subsection{When can a fusion comparison say anything?}\label{sec:separability}
+
+Section~\ref{sec:effectsize} leaves a question it cannot answer. Only 86 of 735
+cells separate, and the decisive ones sit at particular places on the grid.
+Is that an accident of this corpus, or is there a property that decides in
+advance whether a comparison between combining rules can carry information at
+all? The answer is visible in the rules themselves.
+
+\paragraph{A decomposition} Write the two branch scores as an agreement and a
+disagreement,
+\begin{equation}
+m = \tfrac{1}{2}(p_u + p_h), \qquad d = p_u - p_h ,
+\label{eq:md}
+\end{equation}
+so that $p_u = m + d/2$ and $p_h = m - d/2$. Each rule in the set is then the
+same function of $m$ plus its own function of $d$:
+\begin{align}
+\text{mean} &= m, &
+\text{linear} &= m + (\alpha - \tfrac{1}{2})\, d, \notag\\
+\text{max-suspicion} &= m + \tfrac{1}{2}\lvert d\rvert, &
+\text{noisy-OR} &= 2m - m^2 + \tfrac{1}{4}d^2 .
+\label{eq:rules}
+\end{align}
+The four differ only in how they weight the disagreement: mean ignores it,
+the linear rule carries it with a \emph{signed} weight, max-suspicion with an
+\emph{unsigned} one, and noisy-OR quadratically.
+
+\begin{proposition}[Collapse under branch agreement]\label{prop:collapse}
+If $d = 0$ on every row, then all four rules are strictly increasing functions
+of $m$ alone on $[0,1]$. They therefore induce the same ordering of the rows,
+have identical ROC curves, and, once each is calibrated to a common
+false-positive rate, select the same rows and detect the same attacks,
+whatever the attacker does.
+\end{proposition}
+
+\begin{proof}
+Setting $d = 0$ in \eqref{eq:rules} gives mean $= $ linear $= $ max-suspicion
+$= m$, and noisy-OR $= 2m - m^2$, whose derivative $2 - 2m$ is positive for
+$m < 1$. Each rule is thus a strictly increasing function of $m$, and strictly
+increasing maps preserve order. Identical orderings give identical ROC curves;
+calibrating to a common false-positive rate selects the same set of rows, hence
+the same detection rate.
+\end{proof}
+
+The proposition is about orderings, so that is what we verify, and the
+verification is exact: replacing the HTML branch with the URL branch on the
+real validation scores makes all four rules rank every row identically, on both
+corpora and at all fifteen operating points. Detection at a calibrated rate
+then agrees to $0.0000$ on corpus 1 and to within $0.0020$ on corpus 2; the
+residual is the quantile step in the threshold, since
+\texttt{numpy} interpolates between order statistics and a monotone but
+non-linear map does not commute with that interpolation. It is the granularity
+of the threshold, not a difference between the rules.
+
+\paragraph{Consequence 1: separability is a measurable property of a corpus}
+If disagreement is what the rules differ on, then shrinking it should shrink
+their spread. Scaling $d$ by $(1-\lambda)$ with $m$ held fixed,
+\begin{equation}
+p_u(\lambda) = m + (1-\lambda)\tfrac{d}{2}, \qquad
+p_h(\lambda) = m - (1-\lambda)\tfrac{d}{2},
+\label{eq:sweep}
+\end{equation}
+keeps both scores inside $[0,1]$ and interpolates from the corpus as collected
+($\lambda=0$) to exact agreement ($\lambda=1$). The median spread in recall
+across the four rules falls monotonically to zero on both corpora
+(Figure~\ref{fig:separability}a), from $0.0381$ on corpus 1 and from $0.0033$
+on corpus 2.
+
+That factor of $11.4$ at $\lambda = 0$ is the finding. Corpus 2 begins where
+corpus 1 ends: there is almost no spread between its rules to lose, before any
+attacker is introduced.
+
+\paragraph{Consequence 2: the attacked result is predictable from clean data}
+The spread in \eqref{eq:sweep} is measured on clean validation scores with no
+attack in sight, so it can be computed before an adversarial evaluation is run.
+Against the number of decisive cells Section~\ref{sec:effectsize} found at each
+operating point, it gives Spearman $\rho = 0.878$ ($p = 1.6\times10^{-5}$,
+$n=15$); the dispersion of $d$ among near-threshold rows gives
+$\rho = 0.759$ ($p = 0.0010$). A practitioner can therefore tell, from a
+quantity that costs one pass over a validation split, whether a fusion
+comparison on that corpus will be able to distinguish anything.
+
+\paragraph{Consequence 3: the decomposition predicts which rule wins}
+Equation~\eqref{eq:rules} says more than whether the rules separate. The linear
+rule carries $d$ with weight $(\alpha - \tfrac12)$, positive for the tuned
+$\alpha = 0.60$; max-suspicion carries $\lvert d \rvert / 2$, which is positive
+whichever way $d$ points. An attack concentrated on the URL branch drives $p_u$
+down and so drives $d$ negative, subtracting from the linear rule and adding to
+max-suspicion. The prediction follows with no free parameter: where the budget
+is URL-heavy ($k_u > k_h$) max-suspicion should win, and otherwise the linear
+rule.
+
+Tested against the 86 decisive cells, which are the only ones that can test a
+claim about winners, the prediction is correct in $\mathbf{88.4\%}$ of them
+(Mann-Whitney $p = 7.4\times10^{-12}$). The failures are all near the boundary:
+left of zero asymmetry the linear rule takes $46$ of $46$ decisive cells, and
+at $k_u - k_h \geq 4$ max-suspicion takes $10$ of $10$
+(Figure~\ref{fig:separability}b). Mean and noisy-OR, whose dependence on $d$ is
+respectively absent and second-order, win no decisive cell at all.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_separability_paper.png}
+ \caption{(a) Spread in recall between the four rules as the branch
+ disagreement is scaled towards zero with the agreement held fixed. Both
+ corpora fall to exactly zero, as Proposition~\ref{prop:collapse} requires, but
+ corpus 2 starts $11.4\times$ lower and has almost no spread to lose. (b) The
+ 86 decisive cells of corpus 1 by how the attack budget was split. The dashed
+ line marks where the decomposition predicts the winner to change; that
+ prediction is fixed by \eqref{eq:rules} and not fitted to these counts.}
+ \label{fig:separability}
+\end{figure}
+
+This is what turns Section~\ref{sec:effectsize}'s result from a measurement
+into a mechanism. The allocation decides the winner among decisive cells
+because the allocation is what sets the sign of $d$, and the rules are
+distinguished precisely by how they weight it. The operating point does not,
+because changing the threshold moves where the cut falls on $m$ without
+changing how any rule treats $d$.
+
+\paragraph{What the decomposition is not} The algebra in \eqref{eq:rules} is
+elementary, and the analysis of how fixed combining rules respond to
+perturbations of their inputs goes back to Kittler et al.\
+\cite{kittler1998combining}, which this paper already uses. The contribution
+here is not the decomposition but what it is used for: a criterion, computable
+before an experiment is run, for whether an adversarial comparison between
+fusion rules can produce an interpretable answer at all. Kittler's analysis
+asks how estimation error propagates through a rule; this asks whether two
+rules are distinguishable on a given corpus, and answers it from clean data.
+
+\FloatBarrier
+
+\subsection{A second corpus: a prediction, not a replication}\label{sec:corpus2}
+
+A single corpus cannot show whether any of this generalises. We repeated the
+two-axis measurement on PhreshPhish, an independently collected corpus of
+20{,}000 pages (10{,}000 phishing, 10{,}000 benign) with its own HTML archive,
+under the same leakage-aware protocol: 16{,}085 identity groups split
+disjointly into 14{,}000 training, 3{,}000 validation and 3{,}000 test pages.
+
+The architecture was frozen before the second corpus was touched. The branch
+families chosen on corpus~1 (Extra Trees for URL, LightGBM for HTML) were
+carried over without re-selection, and a guard in the replication code refuses
+any family the first corpus did not use, so the seven-family constraint cannot
+be relaxed by a second pass. Only the fusion weight was re-tuned on the second
+corpus's own validation split, moving from $\alpha = 0.60$ to $\alpha = 0.55$.
+All four rules reach a validation $F_1$ of approximately $0.951$.
+
+\paragraph{The unrestricted index replicates, and means nothing} Both axes
+return instability higher than on corpus~1: $0.587$ for the operating point
+against $0.464$, and $0.537$ for the allocation against $0.480$. Read on its
+own, this is a clean replication, and we initially recorded it as one.
+
+It is not one. Not a single cell of corpus~2's 735 is decisive. The median
+winner margin is exactly zero, the median spread between the best and worst
+rule is $0.0133$, and no rule is driven to zero detection at any operating
+point. The rules on this corpus are tied almost everywhere, and the high
+instability is tie-breaking rather than reversal.
+
+\paragraph{The null is predicted, and the obvious explanation is wrong}
+Section~\ref{sec:separability} says this should have been foreseeable from
+clean data, and it was. The spread between corpus~2's rules at $\lambda = 0$,
+measured on its validation split with no attack applied, is $0.0033$ against
+corpus~1's $0.0381$: a factor of $11.4$. By Proposition~\ref{prop:collapse} a
+corpus sitting that close to branch agreement cannot produce decisive cells,
+and it produced none.
+
+The explanation we first reached for, that corpus~2's branches simply agree
+more, is not supported by its own measurement, and we report that rather than
+leave the convenient version standing. Measured among the rows nearest the
+threshold, the median dispersion of $d$ is $0.3816$ on corpus~1 against
+$0.2891$ on corpus~2, a factor of $1.3$,
+nowhere near enough to account for a null of 0 cells in 735. What separates
+the corpora is not how much the branches disagree but how much of that
+disagreement reaches the rules' outputs. Corpus~2's branches are close in
+strength and agree on the ordering of rows near the threshold even where their
+scores differ, so the disagreement that exists does not move the cut.
+
+\paragraph{What this does and does not license} Corpus~2 neither confirms nor
+refutes the allocation effect. It cannot: an effect in the winner of a
+comparison is unmeasurable where the comparison does not separate. What it
+establishes is stronger than a failed replication and weaker than a successful
+one. The separability criterion, derived from the rules and measured before any
+attack, said this corpus would be uninformative about which rule is most
+robust, and it was. A diagnostic that only ever confirmed would be worth
+nothing; this one returned the inconvenient answer on the one corpus where a
+convenient answer was available.
+
+We therefore do not claim the allocation effect generalises, and the experiment
+that would settle it is now specified rather than vague: a corpus whose clean
+rule spread is comparable to corpus~1's, on which the allocation effect can
+then be tested. Section~\ref{sec:separability} gives the measurement that
+identifies such a corpus before the expensive adversarial sweep is run.
+
+\FloatBarrier
+
+\subsection{Does a prescription survive? Minimax over allocations}\label{sec:minimax}
+
+The preceding sections are a diagnosis, and a practitioner is entitled to ask
+what follows from it. If the ranking depends on a condition the defender cannot
+observe, the textbook answer is to stop asking which rule wins on average and
+take the rule whose \emph{worst case} over the attacker's choices is best. We
+compute that, and then ask whether the resulting recommendation is itself
+identified. It largely is not, and we report that rather than presenting a
+minimax winner whose lead sits inside its own interval.
+
+This section inherits the qualification of Section~\ref{sec:effectsize}. A
+minimax comparison over 49 allocations is a comparison between rules in cells,
+most of which do not separate, and the separation test below is the same test
+applied to the minimax statistic itself. The two findings are consistent: the
+margins are small over most of the grid, so a worst-case rule is hard to
+distinguish from its runner-up, and that is the reason we decline to name one.
+
+\begin{table}[htbp]
+\centering
+\caption{Minimax over the 49 budget allocations at each operating point. The
+minimax rule has the highest worst case; the average-case rule has the highest
+mean. The two lowest operating points have no minimax-preferred rule because
+every rule is driven to zero there.}
+\label{tab:minimax}
+\small
+\begin{tabular}{rllrl}
+\toprule
+FPR & Minimax rule & Worst case & Average-case rule & Its worst case \\
+\midrule
+0.5\%  & none (all at zero) & n/a   & linear   & 0.000 \\
+1\%    & none (all at zero) & n/a   & linear   & 0.000 \\
+1.5\%  & max-suspicion      & 0.013 & linear   & 0.000 \\
+2\%    & max-suspicion      & 0.013 & linear   & 0.000 \\
+3\%    & max-suspicion      & 0.033 & linear   & 0.000 \\
+4\%    & max-suspicion      & 0.053 & linear   & 0.000 \\
+5\%    & max-suspicion      & 0.080 & noisy-OR & 0.047 \\
+6.5\%  & max-suspicion      & 0.100 & mean     & 0.047 \\
+8\%    & max-suspicion      & 0.167 & mean     & 0.073 \\
+10\%   & max-suspicion      & 0.413 & mean     & 0.267 \\
+12\%   & mean               & 0.447 & mean     & 0.447 \\
+15\%   & mean               & 0.600 & mean     & 0.600 \\
+18\%   & mean               & 0.700 & mean     & 0.700 \\
+20\%   & mean               & 0.727 & mean     & 0.727 \\
+25\%   & mean               & 0.753 & mean     & 0.753 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:minimax} and Figure~\ref{fig:minimax}(a) give the result. The
+minimax rule and the average-case rule coincide at only 5 of 15 operating
+points, all of them above a 12\% false-positive rate. Everywhere a detector
+would plausibly run, the rule that wins on mean robustness is not the rule with
+the best worst case.
+
+The gap is largest for the rule the clean evaluation favours. The weighted
+linear rule wins on the mean at 6 of 15 operating points, and its worst case is
+exactly $0.000$ at 8 of 15: an attacker who allocates correctly drives it to no
+detection at all. The ordering across rule families is the one the mechanism of
+Section~\ref{sec:mechanism} predicts. The two averaging rules collapse to zero
+far more often (linear at 8 of 15 operating points and mean at 6) than the two
+selection rules, at 2 each.
+
+\paragraph{What that choice costs.}
+Figure~\ref{fig:minimax}(b) prices it. At each operating point we compare the
+worst case of the average-case winner with the best worst case among the rules
+it beat. The penalty interval excludes zero at 4 of 15 operating points (3\%,
+4\%, 8\% and 10\%), reaching $0.137$ detection at 10\%. Choosing a combining
+rule on mean robustness is therefore not merely imprecise; over part of the
+range it is measurably worse.
+
+\paragraph{But the minimax winner is not identified either.}
+The worst case is a minimum over 49 cells, so it is biased low and noisy. We
+resample each cell binomially at its 150 attacked pages and put a percentile
+interval on the gap between the best and second-best worst case. The lead
+separates from zero at \textbf{1 of 13} usable operating points: only at 8\%,
+where max-suspicion leads noisy-OR by $0.080$, interval
+$[0.007,\ 0.153]$. Under a less extreme robustness statistic, the tenth
+percentile over allocations, it separates nowhere, and the two statistics name
+the same leader at only 7 of 15 operating points. Where they differ, the
+recommendation is an artefact of which robustness statistic was chosen.
+
+We therefore do not recommend a combining rule. The analysis supports the
+negative form of the prescription (do not select on mean robustness, and do
+not deploy the weighted linear rule where worst-case behaviour matters) and
+does not support the positive form.
+
+\paragraph{Would more data decide it?}
+This matters for how the result should be read, so we measure it rather than
+speculate. Treating the observed per-cell rates as ground truth and resampling
+at larger page counts (Figure~\ref{fig:minimax}(c)), the number of decided
+operating points rises from 1 at 150 pages per cell to 8 at 2{,}400, and then
+stops: at 5{,}000 pages per cell, more than thirty times the size of our run, 5
+of 13 operating points remain undecided. The non-identification is therefore
+only partly a sample-size artefact. At those operating points the rules are
+close enough on worst-case robustness that no feasible experiment separates
+them, and a paper that promised the question away with a larger run would be
+promising something the data does not support.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_minimax_allocation.png}
+ \caption{(a) Worst case over the 49 allocations, by operating point. The
+ weighted linear rule, which wins on the mean at six operating points, has the
+ lowest worst case wherever the rules separate at all. (b) The detection
+ forgone by choosing the average-case winner, with 95\% bootstrap intervals;
+ filled markers are intervals excluding zero. (c) Decided operating points
+ against attacked pages per cell: the curve plateaus below the thirteen
+ available, so more data would not settle the question.}
+ \label{fig:minimax}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{An adaptive attacker against a blind one}\label{sec:adaptive-blind}
+
+Every robustness number above assumes an attacker who knows the detector. An
+attacker who does not is a different and much weaker adversary, and the distance
+between the two is how much of a rule's apparent robustness rests on the
+attacker's ignorance.
+
+Averaged over the budget range, a blind attacker overstates detection by between
+20 and 31 percentage points depending on the rule. The ordering of that gap is
+not the ordering of robustness: the weighted linear rule has both the largest gap
+and, at low false-positive rates, the highest cost to evade. A paper that
+evaluates against a non-adaptive attacker is therefore not reporting a weaker
+version of the adaptive result; it is reporting a different quantity.
+
+\FloatBarrier
+\subsection{What a reject option is worth}\label{sec:selective}
+
+The rules disagree most on pages near the threshold, which is also where the
+ordering inverts. A detector that declines to decide there is a detector whose
+choice of rule matters less. Confidence is taken as the distance from the
+calibrated threshold, so this uses the calibration of
+Section~\ref{sec:results} rather than a new model, and it is a decision rule
+over the fused score rather than an additional classifier.
+
+The effect is larger than anything available from the choice of classifier. The
+whole spread across the seven families is $0.014$ to $0.035$ $F_1$ on the two
+branches, while abstention on a tenth of the pages removes nearly two thirds of
+the errors. We report this as a measured trade and not as a recommendation: the
+abstained pages become a review load, and whether that load is worth carrying
+depends on the cost of review in a deployment we have not studied.
+
+\FloatBarrier
+\subsection{Why: a mechanism, proposed in simulation and corrected by measurement}\label{sec:mechanism}
+
+An observed inversion is not an explanation. We advanced two hypotheses, tested
+both in simulation, and then tested the surviving one against the real attacked
+pages. The last step changed the answer, and we report the sequence rather than
+only its endpoint.
+
+\paragraph{Hypothesis 1 (ours, falsified).}
+We first proposed that correlation between branch scores explains the ordering:
+max-suspicion should suffer when modalities are correlated, because a single edit
+moves both. We simulated this with Gaussian-copula scores, varying correlation
+$\rho$ from $-0.5$ to $0.9$ under a single-modality attacker. Max-suspicion was
+the \emph{most} robust rule at every $\rho$. The hypothesis is false. We report it
+because a reader deciding whether to trust Hypothesis 2 should know that the first
+candidate was tested and rejected.
+
+\paragraph{Hypothesis 2 (survives, with one component corrected).}
+The ordering is governed by how the attacker divides budget across modalities.
+In a controlled simulation that varies only the share directed at the second
+modality, the most robust rule changes three times across the range
+(Figure~\ref{fig:allocsim}), which establishes that allocation alone is
+sufficient to reorder the rules.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_allocation_study.png}
+ \caption{Controlled allocation study on simulated Gaussian-copula scores. The
+ only variable is the share of attacker budget directed at the second modality,
+ and the most robust rule changes three times across that range. The simulation
+ establishes that allocation alone can reorder the rules; it does not predict
+ the magnitudes measured on real pages, as Section~\ref{sec:allocation} shows.}
+ \label{fig:allocsim}
+\end{figure}
+
+\paragraph{Where it was wrong.}
+The simulation also predicted that a weighted linear rule would be
+\emph{insensitive} to allocation, on the reasoning that averaging spreads any
+single-branch perturbation and so cannot be targeted. Its simulated cost to
+evade was flat across the whole range. The measurement on real attacked pages
+reverses that specific prediction. The linear rule is the \emph{most}
+allocation-sensitive of the four: it detects $0.907$ of attacked pages when the
+budget goes to HTML and none at all when a budget of the same size goes to the
+URL (Table~\ref{tab:alloc}).
+
+The reasoning was wrong in a way worth stating, because the same reasoning
+appears whenever averaging is defended as a robust default. Averaging does
+spread a perturbation, but it also guarantees a constant, non-zero sensitivity
+to \emph{each} branch. An adversary who can choose a branch does not need the
+perturbation spread; it needs a gradient that does not vanish, and averaging
+always supplies one. A selection rule withholds exactly that: once the attacked
+branch is no longer the decisive one, further spending on it buys nothing. What
+survives of Hypothesis 2 is that allocation governs the ordering. What does not
+survive is the claim that averaging is the allocation-insensitive choice.
+
+We therefore present the simulation as the source of the hypothesis and the
+measured pages as the test of it, and we keep the component the test overturned
+in view rather than quietly replacing it.
+
+\FloatBarrier
+\subsection{The blind spot, measured head-on}\label{sec:blindspot}
+
+Cross-modal contradiction features compare where a page claims to be with where
+its credential form submits. On phishing served from \texttt{sites.\allowbreak google.\allowbreak com},
+\texttt{weebly.\allowbreak com} and similar platforms the form sits on the page's own
+registrable domain, so every contradiction feature reads benign by
+construction. This is the documented failure mode of the design, and it should
+be measured rather than mentioned.
+
+It cannot be measured through the ordinary test split. Domain-disjoint
+splitting collapses all platform-hosted pages into one large leakage group,
+and in this run exactly one such row reached the test partition. That is a
+property of the protocol, not a shortage of data: the analysis set holds 1{,}197
+platform-hosted rows. We therefore hold the entire group out, train both
+branches on ordinary hosting alone, and test on all of it. No platform domain
+appears in training, so the split is leakage-free by construction.
+
+\begin{table}[htbp]
+\centering
+\caption{The platform-hosted blind spot. Both branches trained on ordinary
+hosting only and tested on all 1{,}197 platform-hosted rows, of which 1{,}166
+are phishing and 31 benign. Recall intervals are Wilson intervals on the 1{,}166
+positives.}
+\label{tab:blindspot}
+\begin{tabular}{lccc}
+\toprule
+Configuration & Recall & 95\% CI & ROC-AUC \\
+\midrule
+URL branch (ExtraTrees) & 0.796 & [0.773, 0.819] & 0.903 \\
+HTML branch (LightGBM)  & 0.660 & [0.633, 0.688] & 0.923 \\
+Fusion ($\alpha=0.60$)  & \textbf{0.895} & [0.878, 0.913] & 0.949 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three things follow. The blind spot is real: the HTML branch, which carries the
+contradiction features, is the weakest of the three on exactly the slice where
+those features are defeated by construction, at recall $0.660$ against $0.796$
+for URL alone. Fusion recovers most of it, reaching $0.895$, and the three
+recall intervals do not overlap. And the margin is largest precisely where
+neither modality is sufficient alone, which is the case for fusion that clean
+aggregate accuracy never makes.
+
+We report recall and not precision here. The slice is 97.4\% phishing, so the
+31 benign rows carry every false positive: one row changing side moves the
+false-positive rate by $0.032$, which is wider than the gap between two of the
+three configurations. For the same reason the ROC-AUC differences, which depend
+on those 31 rows, separate fusion from the URL branch but not from the HTML
+branch.
+
+\subsection{Degradation and hardening}
+
+Stored pages are degraded four ways to approximate cloaking and non-rendering
+(Figure~\ref{fig:cloak}, Table~\ref{tab:cloak}).
+
+\begin{table}[htbp]
+\centering
+\caption{Recall on phishing pages under page degradation, 500 rows.}
+\label{tab:cloak}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Page as seen & URL only & HTML only & Fusion \\
+\midrule
+as archived      & 0.9186 & 0.9321 & 0.9593 \\
+no JavaScript executed & 0.9186 & 0.9593 & 0.9638 \\
+form cloaked away   & 0.9186 & 0.9140 & 0.9502 \\
+decoy page (text only) & 0.9186 & 0.8507 & 0.9548 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.86\columnwidth]{fig_cloaking_degradation.png}
+ \caption{Branch and fused performance under four page degradations. The HTML
+ branch loses 8.1 points of recall on a text-only decoy; the fused configuration
+ loses 0.5. The URL branch is invariant by construction.}
+ \label{fig:cloak}
+\end{figure}
+
+This is a genuine argument for fusion that does not rest on clean accuracy: the
+branches fail under different conditions, so the combination degrades more
+gracefully than either.
+
+Adversarial training on attacked training-split pages only (budgets 2 and 6, no
+test page ever used) improves the mean rule's cost to evade from 6.72 to 10.00
+while \emph{also} improving clean detection by $+0.0267$, the only Pareto
+improvement among the four. The linear rule gains 0.21 in cost to evade but loses
+0.0267 in clean detection. For max-suspicion and noisy-OR the hardened detector's
+cost to evade is censored: detection did not halve within the maximum budget.
+
+%% ===================================================================
+\section{Implications for fusion research}
+%% ===================================================================
+
+The result generalises beyond phishing in a way worth stating explicitly, because
+nothing in the mechanism of Section~\ref{sec:mechanism} is specific to URLs or
+HTML.
+
+The ingredients are: two or more modalities, a late-fusion combining rule, an
+adversary who can spend effort on either modality, and a deployment that must pick
+an operating point. Any application with those four properties inherits the
+effect. Biometric fusion, multimodal malware detection, sensor fusion in
+adversarial settings and content moderation all qualify.
+
+Three recommendations follow directly.
+
+\textbf{Report the operating point with any robustness comparison.} A rule most
+robust at 1\% false positives is least robust at 20\% on the same data against the
+same attacker. Without the operating point, the comparison is not reproducible
+even in principle. We suggest reporting a sweep rather than a point, as in
+Table~\ref{tab:sweep}: a single number hides the structure.
+
+\textbf{Attack adaptively, or say that you did not.} The cost of the weaker
+protocol is measured here at a factor of $1.88$, consistent with a decade of
+findings in adversarial machine learning
+\cite{athalye2018obfuscated,tramer2020adaptive,croce2020reliable,mujkanovic2023gnn}.
+
+\textbf{State the attacker's allocation as well as the operating point.} This
+is the part of the protocol our own Recommendation~1 was missing. At every one
+of the fifteen operating points we tested, the winning rule still depended on
+how the adversary divided its budget between the branches
+(Section~\ref{sec:identifiability}), and restricting attention to the
+comparisons that actually separate strengthens rather than weakens this: there
+the allocation remains decisive while the operating point ceases to be
+(Section~\ref{sec:effectsize}). Fixing the threshold removes one free
+condition of two, and on the evidence here it removes the less important one.
+
+\textbf{Check that the comparison can separate before running it.} One pass
+over a clean validation split gives the spread between the candidate rules
+before any attacker is introduced. If that spread is near zero the rules are
+calibration-equivalent and no adversarial sweep, however large or careful,
+will distinguish them (Proposition~\ref{prop:collapse}). On our two corpora
+this quantity differs by a factor of $11.4$ and predicts the number of
+decisive cells at $\rho = 0.878$. It costs minutes; the sweep it can rule out
+costs days.
+
+\textbf{Report the margin behind a ranking, not only the ranking.} Any index
+that counts how often a winner changes will be large when the alternatives are
+tied, and a permutation null that holds each cell's values fixed will not
+correct for it. The check is cheap: resample the evaluation units, keep the
+cells whose winner's lead survives, and recompute the index and its null on
+those. On our second corpus that check is the difference between reporting a
+replication and reporting a tie (Section~\ref{sec:corpus2}). We suggest it
+should accompany any ranking-stability claim under protocol or threat-model
+shift, and note that it can return the uncomfortable answer, as it did for part
+of our own grid. Where the allocation cannot be fixed because a real adversary
+chooses it, the natural candidate for the identified quantity is the
+\emph{worst case over allocations}, but our own attempt to use it
+(Section~\ref{sec:minimax}) separates the leading rule from the runner-up at
+only 1 of 13 usable operating points, and a power analysis says more data would
+not rescue 5 of them. Report the worst case by all means, and report its
+interval beside it; what this study does not support is treating the minimax
+winner as a recommendation. The usable form of this recommendation is negative:
+a rule that collapses to zero detection under some allocation, as the weighted
+linear rule does at 8 of 15 operating points, should not be deployed where
+worst-case behaviour matters, whatever its mean robustness.
+
+\textbf{Group by identity before splitting, and report the leakage rate.} For
+multimodal data the identity key spans modalities, so leakage that would be
+visible in one modality can hide in the join. On this corpus the leaked fraction
+is 25.1\% under random splitting, worth $+0.0359$ $F_1$.
+
+%% ===================================================================
+\section{What this paper does not claim}
+%% ===================================================================
+
+Our fused detector reaches $F_1 = 0.9475 \pm 0.0069$ under a leakage-free
+protocol. We do not claim this is state of the art, and we ran the comparison
+that would settle it. Against the 70 features the corpus's own authors
+extracted, evaluated on the identical leakage-aware split, our fusion is ahead
+on $F_1$ ($0.9519$ against $0.9329$) and behind on false-positive rate
+($0.0600$ against $0.0395$), and DeLong's test on the two ROC curves does not
+separate them ($p = 0.52$; Section~\ref{sec:authorsbaseline}). On the evidence
+of this corpus the detector is a competent instrument for the evaluation
+questions, not an advance over what the dataset already provides. We say so
+here rather than leaving it for a reviewer to find.
+
+We do not claim the cross-modal feature group is a novel contribution. It adds
+$+0.0174$ $F_1$ and $+0.0046$ PR-AUC, which is a real gain on this corpus and
+not a new idea. We do not claim graceful degradation under a missing
+modality as a design strength: the URL branch carries most of the decision on this
+corpus, so there is correspondingly little to lose. The argument for fusion that
+this paper does support is the degradation result of Figure~\ref{fig:cloak}, where
+the branches fail under different conditions.
+
+Most importantly, we do not claim to have produced a prescription. The natural
+decision-theoretic repair for a ranking that depends on an unobservable
+condition is to take the minimax rule over that condition, and
+Section~\ref{sec:minimax} computes it. The resulting lead separates from zero
+at 1 of 13 usable operating points, changes identity with the choice of
+robustness statistic, and a power analysis puts 5 of 13 operating points beyond
+the reach of a run thirty times larger. A reader looking for which combining
+rule to deploy will not find the answer here, and we would rather say so than
+report a minimax winner whose lead lies inside its own confidence interval.
+What the evidence does support is the negative form: do not select on mean
+robustness, and do not deploy the weighted linear rule where worst-case
+behaviour matters.
+
+We do not claim the allocation effect generalises. It is measured on one
+corpus. The second corpus we tested, with the architecture frozen, produced no
+cell in which any rule separates from the next, so it is silent on the question
+rather than supporting it (Section~\ref{sec:corpus2}). Nor do we claim the
+effect holds across the whole grid even on corpus~1: 11.7\% of cells are
+decisive, they sit at false-positive rates of 8\% and below, and only two of
+the four rules ever win one. The claim we defend is the conditional one, that
+where these rules separate the allocation is what decides, together with the
+diagnostic that establishes where that is.
+
+We do not claim the separation criterion itself is statistically novel. The
+principle that an observed ordering needs a significance criterion before it is
+interpreted is Dem\v{s}ar's \cite{demsar2006statistical}, which this paper
+already uses for the model comparison. What we add is the unit of application:
+a per-cell determination inside a condition grid, and an index recomputed on
+the cells that pass.
+
+Nor do we claim the decomposition in Section~\ref{sec:separability} is a new
+piece of mathematics. Equation~\eqref{eq:rules} is elementary, and the study of
+how fixed combining rules respond to perturbations of their inputs is
+Kittler et al.'s \cite{kittler1998combining}. What is new here is the use: a
+criterion for whether an adversarial comparison between fusion rules is
+interpretable at all, computable from clean data before the experiment, and a
+parameter-free prediction of the winner that we tested and could have failed.
+A reader who finds Proposition~\ref{prop:collapse} obvious once stated should
+note that the evaluation literature this paper reviews reports fusion-rule
+rankings without it, and that our own second corpus would have been written up
+as a successful replication had we not applied it.
+
+The contribution is the evaluation, and it is stronger for not resting on a
+performance claim we cannot defend.
+
+%% ===================================================================
+\section{Limitations}\label{sec:limitations}
+
+Every number below is recomputed from the released tables. We have not removed a
+clause because it is unflattering; a reviewer who finds such a clause first
+trusts the rest of the paper less.
+
+\paragraph{Scope of the evidence} Both corpora consist of archived HTML captured
+at collection time. The detector is evaluated on stored pages, not live ones,
+and nothing here measures behaviour against a page rendered in a browser. We
+quantified that gap rather than asserting it: over a 1{,}500-page sample,
+84.2\% of stored pages carry script a browser would have executed and this
+pipeline did not, 72.5\% load external JavaScript, 36.5\% contain an iframe, and
+the median page is 13.5\% script by bytes. The degradation suite perturbs the
+stored artefact; it does not reproduce what that script would have rendered.
+Results should not be read as an estimate of deployed performance.
+
+\paragraph{Splitting protocol} Under random-row splitting, 25.1\% of test rows
+share a registrable domain or an identical page with training, and test $F_1$
+reads 0.9354. Under the balanced domain-disjoint protocol used throughout it
+reads 0.8995, a difference of $+0.0359$. Figures from the literature that use
+random-row splitting are therefore not comparable with those reported here.
+
+\paragraph{The control tests recall, not the convex hull} Section~\ref{sec:roccontrol}
+asks whether the clean ordering by recall at the calibrated threshold reverses
+where the adversarial ordering does. A stronger test would compare against the
+full ROC convex hull across the interval rather than the ordering at a point. We
+expect the conclusion to hold, because 12 of 14 reversals occur while the clean
+margin keeps its sign, but we have not run that test and do not claim it.
+
+\paragraph{The grid mostly does not separate} Of the 735 cells behind the
+instability index, 86 are decisive. Over the remaining 649 the four rules are
+close enough that resampling the attacked pages would often name a different
+winner, so the unrestricted figures of Table~\ref{tab:ident} are counting
+comparisons that are not determined. Everything we claim about the allocation
+axis rests on the decisive subset, which lies at false-positive rates of 8\%
+and below and involves only the weighted linear rule and max-suspicion. Mean
+and noisy-OR win 252 cells on the unrestricted grid and none decisively, so
+this paper says nothing defensible about where those two rank.
+
+\paragraph{The replication did not reproduce the effect} The second corpus
+returned no decisive cell at all, so it neither supports nor contradicts the
+allocation result (Section~\ref{sec:corpus2}). Its null is predicted by the
+separability criterion rather than unexplained, which is a better position than
+we were in before, but a predicted null is still not evidence for the effect. A
+corpus whose clean rule spread is comparable to corpus~1's, on which the
+allocation effect is then tested, remains the experiment this work most needs,
+and it has not been run.
+
+\paragraph{The separability criterion is validated on two corpora only} The
+$\rho = 0.878$ relation between clean rule spread and decisive cells rests on
+fifteen operating points of a single corpus, since the second corpus has no
+decisive cells for the relation to be tested against. The cross-corpus
+comparison is a single contrast between two points. Proposition
+\ref{prop:collapse} itself is exact and needs no data, but the claim that the
+spread is a \emph{useful} predictor at intermediate values is supported by
+much less evidence than the proposition, and should be read as a proposal to
+test rather than a calibrated instrument.
+
+\paragraph{One corpus family for the inversion} The inversion and the control
+are measured on a single corpus, and the external corpus validates detection
+transfer rather than the inversion. Until a corpus exists on which the control
+is replicated with real margins, the result should be read as established for
+this corpus and untested beyond it.
+
+\paragraph{Resolution of the worst-case comparison} Each cell of the
+allocation grid rests on 150 attacked pages, and the worst case is a minimum
+over 49 such cells, so it is biased low and noisy. This is why
+Section~\ref{sec:minimax} reports intervals on the minimax lead rather than the
+point estimate, and why that lead separates from zero at only 1 of 13 usable
+operating points. We measured what a larger run would buy rather than assuming
+it: resampling the observed rates at thirty times the page count still leaves 5
+of 13 operating points undecided, so part of this limitation is a property of
+how close the rules are and not of our sample size. The conclusions that
+survive are the ones stated at the level of rule families (averaging rules
+collapse to zero far more often than selection rules) rather than at the level
+of individual rules.
+
+\paragraph{Temporal generalisation} The primary corpus carries no collection
+date in its mapping file, and the archive timestamps are not real collection
+dates. No temporal split of it is reported, and none was invented. A
+serial-order proxy is reported and labelled as a proxy throughout. The external
+corpus does carry dates, but equal-count binning over its clumped timestamps
+produces two bins spanning a single day, so its apparent per-bin variation is
+not evidence of drift. What that evaluation does show is a false-positive rate
+between 0.377 and 0.508 in every bin: the operating point calibrated on one
+corpus does not transfer.
+
+\paragraph{The platform-hosted slice rests on 31 rows} The holdout in
+Section~\ref{sec:blindspot} is 97.4\% phishing. Recall is measured on 1{,}166
+positives and is reported with intervals; precision and the false-positive rate
+rest on 31 negatives and are not quoted as results. On the same 31 rows the
+ROC-AUC separates fusion from the URL branch but not from the HTML branch.
+
+\paragraph{Missing modalities are simulated, not observed} Essentially every row
+in the primary corpus carries a page, so no naturally absent slice exists to
+observe. Withholding HTML at scoring time simulates that failure and is labelled
+as a simulation wherever it appears. Losing HTML entirely costs $+0.0599$ $F_1$
+(0.9519 to 0.8920).
+
+\paragraph{An effect we report and do not explain} Under the no-JavaScript
+degradation the HTML-only configuration does not fall. We report the measurement
+and decline to explain it; the obvious hypotheses are untested here.
+
+\paragraph{What the reject option costs} Abstaining on the least confident 10\%
+of decisions removes 61.2\% of errors, but the abstained decisions do not
+disappear: they become review load. The trade is reported as a curve rather than
+a single operating point.
+
+\paragraph{Measurements this run did not make} Four are recorded in the released
+integrity ledger and repeated here: robustness to naturally absent HTML, the
+platform-hosted slice measured within the ordinary test split, a temporal split
+of the primary corpus, and any live page fetch. None is an oversight; each is a
+property of the available data, and each is reported rather than worked around.
+
+\section{Conclusion}
+%% ===================================================================
+
+Late fusion is usually compared by clean accuracy, and the resulting ordering
+of combining rules is treated as a property of the rules. It is not. Placed at
+a common clean false-positive rate and attacked by an adversary who adapts to
+whichever is deployed, the four standard rules reorder repeatedly across the
+operating range, and a control shows that twelve of the fourteen reversals are
+not explained by clean ROC geometry.
+
+The part that is new is what happens next. The careful response to that
+literature is to fix the operating point and compare there. We fixed it and
+asked what remained free, and found a second condition the evaluation never
+states and the defender never observes: how the adversary divides a fixed
+budget between the branches. It is not a lesser effect. Swept against the
+operating point over 735 cells, it leaves marginally \emph{more} disagreement
+about which rule wins ($0.480$ against $0.464$), and at every operating point
+we tested the winner still moved with it. The weighted linear rule, the one
+our own simulation predicted would be insensitive to allocation, turns out
+to be the most sensitive of the four, detecting $0.907$ of attacked pages under
+one allocation and none at all under another of equal cost.
+
+Those two numbers are close, and we did not leave the comparison there. An
+index that counts winner changes rises both when rules reverse and when they
+are tied, so we measured the margin behind every winner and kept the cells in
+which it survives resampling. Only 86 of 735 do, and on those the two axes stop
+resembling each other: the winner is the same at all 140 comparable pairs along
+the operating-point axis, instability $0.000$, and still changes along the
+allocation axis, instability $0.409$. In all twenty allocations that separate at
+more than one operating point the winner is identical throughout. The honest
+form of the result is therefore narrower and sharper than the index alone
+suggested. Most of the grid cannot tell these four rules apart. Where it can,
+the condition the evaluation never states is the one that decides, and the
+condition the literature prescribes fixing is not.
+
+The same check cost us a replication. A second corpus of 20{,}000 pages,
+attacked with the architecture frozen, returned higher instability on both axes
+and not one decisive cell. Read on the index alone that is a confirmation; read
+with the margins it is a grid of ties, and we report it as such.
+
+Why it is a grid of ties follows from the rules themselves. Written as an
+agreement and a disagreement between the branches, all four are the same
+function of the agreement plus their own function of the disagreement, so where
+the branches agree the rules are calibration-equivalent and no comparison
+between them can carry information. That makes separability a property one can
+measure on clean data before running anything: corpus~2's rules are $11.4$
+times closer together than corpus~1's before any attacker appears, and the
+clean measurement predicts the number of decisive cells per operating point at
+$\rho = 0.878$. The same decomposition predicts which rule wins when they do
+separate, correctly in 88.4\% of the 86 decisive cells, with no parameter
+fitted to those cells. The null on the second corpus is therefore not a puzzle
+but a consequence, and the next experiment is no longer "try another corpus"
+but "try one whose rules are far enough apart to answer the question".
+
+We then tried to turn the diagnosis into advice, and could only half do it.
+Taking the rule with the best worst case over allocations contradicts the
+average-case winner at ten of fifteen operating points, and the weighted linear
+rule, the average-case winner at six of them, is driven to no detection at all
+at eight. But the minimax lead separates from zero at one usable
+operating point out of thirteen, changes identity with the robustness statistic
+chosen, and a power analysis puts five of those thirteen beyond the reach of a
+run thirty times larger. So the advice this paper can support is negative: do
+not select a combining rule on mean robustness, and do not deploy one that
+collapses to zero under some allocation. Which rule to deploy is a question our
+data cannot answer, and we would rather leave it open than close it on an
+interval that contains zero.
+
+Two further measurements set the scale. A blind attacker makes a detector look
+$1.88\times$ as expensive to evade as it is. A quarter of a randomly split test
+set shares a registrable domain with training, worth $+0.0359$ $F_1$.
+
+None of these are properties of a detector. They are properties of how
+multimodal detectors are evaluated, and they are large enough to account for
+much of the apparent progress in the area. The constructive consequence is
+short and checkable: group by identity before splitting and report the leakage
+rate; attack adaptively, or report that you did not; state both the operating
+point and the attacker's allocation, because stating one of the two does not
+make the comparison reproducible; report the margin behind any ranking,
+because an index of how often a winner changes says nothing until one knows
+whether there was a winner to change; and check, on clean data and before
+committing to the sweep, that the rules under comparison are far enough apart
+for the question to have an answer.
+
+We release the full pipeline, every result table, and an integrity ledger
+generated from the run's own state recording what was measured and what was
+not, including the measurements that did not favour our system.
+
+%% ===================================================================
+\section*{How the literature was searched}
+
+Related work was located by keyword and citation search over Crossref, arXiv and
+the open web, supplemented by Consensus (\url{https://consensus.app/}), a
+semantic search engine over peer-reviewed literature, used to surface candidate
+papers on operating-point dependence and on combining-rule robustness. Every
+work cited in this paper was then retrieved and read at its source, and every
+DOI was resolved against its registry; the search tool is named here for
+reproducibility of the search, not as a source for any claim.
+
+\section*{Data and code availability}
+The evaluation pipeline, all result tables and the generated integrity ledger are
+available from the authors. CompPhish v4 \cite{goenka2026compphish} and the 2021
+phishing websites corpus \cite{ariyadasa2021dataset} are publicly archived. All
+experiments run on CPU only and complete on two cores.
+
+\section*{Data availability}
+All three corpora are public and were used as distributed. The primary corpus
+is CompPhish v4 (\url{https://doi.org/10.17632/fmbs4kp9wz.4}); the external
+validation corpus is the Phishing Websites Dataset 2021
+(\url{https://doi.org/10.17632/n96ncsr5g4.1}); the replication corpus is
+PhreshPhish. No page was re-fetched, so every result is reproducible from the
+archived artefacts rather than from the live web. The analysis code, the
+per-stage checkpoints and every table and figure reported here are released as
+a single archive, together with an integrity ledger recording which
+measurements were performed, which were not, and why.
+
+\section*{Declaration of competing interest}
+The authors declare no competing financial interests or personal relationships
+that could have influenced the work reported in this paper.
+
+% CHECK BEFORE SUBMISSION: the roles below were carried over from a template and
+% mapped to the author list by position. Confirm that each statement is accurate
+% for that person, and adjust. Every listed author must have at least one role.
+\section*{CRediT authorship contribution statement}
+\textbf{Md Mahmudul Islam Maruf:} Conceptualization, Methodology, Software,
+Investigation, Writing -- original draft. \textbf{Hajera Sultana:} Validation,
+Formal analysis, Writing -- review \& editing. \textbf{Md Junaid:}
+Investigation, Data curation, Writing -- review \& editing. \textbf{Tirtho Roy:}
+Supervision, Writing -- review \& editing.
+
+\FloatBarrier
+\clearpage
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\end{document}

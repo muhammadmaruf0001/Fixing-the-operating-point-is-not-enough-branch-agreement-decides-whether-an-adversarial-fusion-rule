@@ -1,0 +1,736 @@
+fpr,ku,kh,winner,lead,spread,lead_lo,decisive
+0.005,0,0,noisy-OR,0.02,0.0267,0.0,False
+0.005,0,1,noisy-OR,0.0134,0.0334,0.0,False
+0.005,0,2,linear (alpha tuned),0.0067,0.0734,0.0,False
+0.005,0,3,linear (alpha tuned),0.02,0.1,0.0,False
+0.005,0,4,linear (alpha tuned),0.0134,0.12,0.0,False
+0.005,0,5,linear (alpha tuned),0.0267,0.12,0.0,False
+0.005,0,6,linear (alpha tuned),0.0267,0.1133,0.0,False
+0.005,1,0,noisy-OR,0.02,0.0267,0.0,False
+0.005,1,1,noisy-OR,0.02,0.02,0.0,False
+0.005,1,2,linear (alpha tuned),0.0067,0.06,0.0,False
+0.005,1,3,linear (alpha tuned),0.02,0.0934,0.0,False
+0.005,1,4,linear (alpha tuned),0.0267,0.1134,0.0,False
+0.005,1,5,linear (alpha tuned),0.0133,0.1133,0.0,False
+0.005,1,6,linear (alpha tuned),0.0266,0.1,0.0,False
+0.005,2,0,noisy-OR,0.02,0.0267,0.0,False
+0.005,2,1,noisy-OR,0.0134,0.02,0.0,False
+0.005,2,2,linear (alpha tuned),0.0,0.06,0.0,False
+0.005,2,3,linear (alpha tuned),0.02,0.12,0.0,False
+0.005,2,4,linear (alpha tuned),0.02,0.14,0.0,False
+0.005,2,5,linear (alpha tuned),0.0134,0.14,0.0,False
+0.005,2,6,linear (alpha tuned),0.02,0.1267,0.0,False
+0.005,3,0,noisy-OR,0.02,0.0266,0.0,False
+0.005,3,1,noisy-OR,0.0267,0.0334,0.0,False
+0.005,3,2,linear (alpha tuned),0.0,0.04,0.0,False
+0.005,3,3,linear (alpha tuned),0.0133,0.08,0.0,False
+0.005,3,4,linear (alpha tuned),0.0,0.1,0.0,False
+0.005,3,5,linear (alpha tuned),0.0,0.12,0.0,False
+0.005,3,6,linear (alpha tuned),0.0067,0.1067,0.0,False
+0.005,4,0,noisy-OR,0.0267,0.0533,0.0,False
+0.005,4,1,noisy-OR,0.0333,0.06,0.0,False
+0.005,4,2,linear (alpha tuned),0.0067,0.1067,0.0,False
+0.005,4,3,linear (alpha tuned),0.0,0.16,0.0,False
+0.005,4,4,linear (alpha tuned),0.0067,0.2134,0.0,False
+0.005,4,5,linear (alpha tuned),0.0067,0.22,0.0,False
+0.005,4,6,linear (alpha tuned),0.02,0.2333,0.0,False
+0.005,5,0,noisy-OR,0.02,0.0467,0.0,False
+0.005,5,1,noisy-OR,0.02,0.0466,0.0,False
+0.005,5,2,mean,0.0267,0.1,0.0,False
+0.005,5,3,linear (alpha tuned),0.0,0.2,0.0,False
+0.005,5,4,linear (alpha tuned),0.0,0.18,0.0,False
+0.005,5,5,linear (alpha tuned),0.0133,0.18,0.0,False
+0.005,5,6,linear (alpha tuned),0.0,0.1533,0.0,False
+0.005,6,0,max-suspicion,0.0,0.3866,0.0,False
+0.005,6,1,noisy-OR,0.02,0.3466,0.0,False
+0.005,6,2,noisy-OR,0.02,0.3066,0.0,False
+0.005,6,3,noisy-OR,0.0133,0.18,0.0,False
+0.005,6,4,noisy-OR,0.04,0.16,0.0,False
+0.005,6,5,noisy-OR,0.0333,0.12,0.0,False
+0.005,6,6,noisy-OR,0.0133,0.14,0.0,False
+0.01,0,0,noisy-OR,0.0133,0.0267,0.0,False
+0.01,0,1,noisy-OR,0.0067,0.0333,0.0,False
+0.01,0,2,linear (alpha tuned),0.0,0.08,0.0,False
+0.01,0,3,linear (alpha tuned),0.0,0.0667,0.0,False
+0.01,0,4,linear (alpha tuned),0.0133,0.0733,0.0,False
+0.01,0,5,linear (alpha tuned),0.02,0.08,0.0,False
+0.01,0,6,linear (alpha tuned),0.0266,0.08,0.0,False
+0.01,1,0,noisy-OR,0.0133,0.0267,0.0,False
+0.01,1,1,noisy-OR,0.0066,0.0266,0.0,False
+0.01,1,2,noisy-OR,0.0066,0.08,0.0,False
+0.01,1,3,linear (alpha tuned),0.0067,0.0734,0.0,False
+0.01,1,4,linear (alpha tuned),0.0067,0.0667,0.0,False
+0.01,1,5,linear (alpha tuned),0.0133,0.06,0.0,False
+0.01,1,6,linear (alpha tuned),0.0067,0.0867,0.0,False
+0.01,2,0,noisy-OR,0.0133,0.0333,0.0,False
+0.01,2,1,noisy-OR,0.0066,0.0266,0.0,False
+0.01,2,2,noisy-OR,0.0067,0.08,0.0,False
+0.01,2,3,linear (alpha tuned),0.0134,0.0867,0.0,False
+0.01,2,4,linear (alpha tuned),0.0067,0.08,0.0,False
+0.01,2,5,linear (alpha tuned),0.02,0.08,0.0,False
+0.01,2,6,linear (alpha tuned),0.0133,0.1067,0.0,False
+0.01,3,0,noisy-OR,0.0134,0.0267,0.0,False
+0.01,3,1,noisy-OR,0.0067,0.0267,0.0,False
+0.01,3,2,noisy-OR,0.0067,0.0667,0.0,False
+0.01,3,3,linear (alpha tuned),0.0066,0.06,0.0,False
+0.01,3,4,linear (alpha tuned),0.0133,0.0666,0.0,False
+0.01,3,5,linear (alpha tuned),0.0134,0.06,0.0,False
+0.01,3,6,linear (alpha tuned),0.0266,0.0933,0.0,False
+0.01,4,0,noisy-OR,0.02,0.0333,0.0,False
+0.01,4,1,noisy-OR,0.02,0.04,0.0,False
+0.01,4,2,mean,0.0066,0.1,0.0,False
+0.01,4,3,linear (alpha tuned),0.0133,0.1067,0.0,False
+0.01,4,4,mean,0.0134,0.1267,0.0,False
+0.01,4,5,mean,0.0134,0.1334,0.0,False
+0.01,4,6,mean,0.0067,0.1733,0.0,False
+0.01,5,0,mean,0.04,0.0533,0.0,False
+0.01,5,1,mean,0.02,0.04,0.0,False
+0.01,5,2,mean,0.0333,0.1067,0.0,False
+0.01,5,3,mean,0.04,0.1467,0.0,False
+0.01,5,4,mean,0.0133,0.1333,0.0,False
+0.01,5,5,mean,0.04,0.1334,0.0,False
+0.01,5,6,mean,0.0333,0.16,0.0,False
+0.01,6,0,mean,0.0133,0.16,0.0,False
+0.01,6,1,mean,0.02,0.1733,0.0,False
+0.01,6,2,mean,0.0067,0.1867,0.0,False
+0.01,6,3,mean,0.0,0.1734,0.0,False
+0.01,6,4,mean,0.0333,0.2,0.0,False
+0.01,6,5,mean,0.02,0.18,0.0,False
+0.01,6,6,mean,0.0266,0.2,0.0,False
+0.015,0,0,max-suspicion,0.0,0.0067,0.0,False
+0.015,0,1,max-suspicion,0.0,0.0133,0.0,False
+0.015,0,2,linear (alpha tuned),0.0,0.02,0.0,False
+0.015,0,3,noisy-OR,0.0067,0.0133,0.0,False
+0.015,0,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.015,0,5,linear (alpha tuned),0.0067,0.02,0.0,False
+0.015,0,6,linear (alpha tuned),0.0066,0.0266,0.0,False
+0.015,1,0,max-suspicion,0.0,0.0133,0.0,False
+0.015,1,1,max-suspicion,0.0,0.02,0.0,False
+0.015,1,2,linear (alpha tuned),0.0,0.0133,0.0,False
+0.015,1,3,noisy-OR,0.0067,0.02,0.0,False
+0.015,1,4,linear (alpha tuned),0.0133,0.02,0.0,False
+0.015,1,5,linear (alpha tuned),0.0066,0.0266,0.0,False
+0.015,1,6,linear (alpha tuned),0.0067,0.02,0.0,False
+0.015,2,0,max-suspicion,0.0,0.02,0.0,False
+0.015,2,1,max-suspicion,0.0,0.0267,0.0,False
+0.015,2,2,linear (alpha tuned),0.0066,0.0266,0.0,False
+0.015,2,3,linear (alpha tuned),0.0,0.02,0.0,False
+0.015,2,4,linear (alpha tuned),0.02,0.0267,0.0,False
+0.015,2,5,linear (alpha tuned),0.0133,0.0333,0.0,False
+0.015,2,6,linear (alpha tuned),0.0134,0.0267,0.0,False
+0.015,3,0,max-suspicion,0.0,0.0134,0.0,False
+0.015,3,1,max-suspicion,0.0,0.02,0.0,False
+0.015,3,2,linear (alpha tuned),0.02,0.04,0.0,False
+0.015,3,3,linear (alpha tuned),0.0133,0.0333,0.0,False
+0.015,3,4,linear (alpha tuned),0.02,0.0467,0.0,False
+0.015,3,5,linear (alpha tuned),0.02,0.0334,0.0,False
+0.015,3,6,linear (alpha tuned),0.0133,0.0333,0.0,False
+0.015,4,0,noisy-OR,0.0067,0.0133,0.0,False
+0.015,4,1,noisy-OR,0.0067,0.0333,0.0,False
+0.015,4,2,linear (alpha tuned),0.0067,0.02,0.0,False
+0.015,4,3,linear (alpha tuned),0.0,0.02,0.0,False
+0.015,4,4,linear (alpha tuned),0.0133,0.0333,0.0,False
+0.015,4,5,linear (alpha tuned),0.0267,0.04,0.0,False
+0.015,4,6,linear (alpha tuned),0.0134,0.0334,0.0,False
+0.015,5,0,mean,0.0134,0.04,0.0,False
+0.015,5,1,linear (alpha tuned),0.0,0.0333,0.0,False
+0.015,5,2,linear (alpha tuned),0.02,0.08,0.0,False
+0.015,5,3,mean,0.0067,0.0734,0.0,False
+0.015,5,4,linear (alpha tuned),0.0,0.04,0.0,False
+0.015,5,5,mean,0.0133,0.0733,0.0,False
+0.015,5,6,linear (alpha tuned),0.0,0.0667,0.0,False
+0.015,6,0,mean,0.0066,0.0133,0.0,False
+0.015,6,1,mean,0.0066,0.02,0.0,False
+0.015,6,2,mean,0.0334,0.0334,0.0,False
+0.015,6,3,noisy-OR,0.0067,0.0467,0.0,False
+0.015,6,4,mean,0.0067,0.0267,0.0,False
+0.015,6,5,mean,0.0133,0.04,0.0,False
+0.015,6,6,mean,0.0067,0.0267,0.0,False
+0.02,0,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.02,0,1,mean,0.0,0.0067,0.0,False
+0.02,0,2,mean,0.0,0.0134,0.0,False
+0.02,0,3,mean,0.0067,0.0134,0.0,False
+0.02,0,4,noisy-OR,0.0066,0.0133,0.0,False
+0.02,0,5,mean,0.0067,0.0134,0.0,False
+0.02,0,6,linear (alpha tuned),0.0,0.0267,0.0,False
+0.02,1,0,mean,0.0,0.0067,0.0,False
+0.02,1,1,max-suspicion,0.0067,0.02,0.0,False
+0.02,1,2,mean,0.0,0.0133,0.0,False
+0.02,1,3,mean,0.0067,0.02,0.0,False
+0.02,1,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.02,1,5,linear (alpha tuned),0.0,0.0133,0.0,False
+0.02,1,6,linear (alpha tuned),0.0,0.02,0.0,False
+0.02,2,0,mean,0.0,0.0067,0.0,False
+0.02,2,1,max-suspicion,0.0067,0.02,0.0,False
+0.02,2,2,mean,0.0067,0.02,0.0,False
+0.02,2,3,mean,0.0134,0.0267,0.0,False
+0.02,2,4,linear (alpha tuned),0.0,0.02,0.0,False
+0.02,2,5,linear (alpha tuned),0.0,0.02,0.0,False
+0.02,2,6,linear (alpha tuned),0.0,0.0266,0.0,False
+0.02,3,0,mean,0.0,0.0067,0.0,False
+0.02,3,1,max-suspicion,0.0066,0.02,0.0,False
+0.02,3,2,mean,0.0067,0.04,0.0,False
+0.02,3,3,mean,0.0134,0.0467,0.0,False
+0.02,3,4,linear (alpha tuned),0.0,0.0467,0.0,False
+0.02,3,5,mean,0.0067,0.0333,0.0,False
+0.02,3,6,linear (alpha tuned),0.0,0.04,0.0,False
+0.02,4,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.02,4,1,max-suspicion,0.0,0.0133,0.0,False
+0.02,4,2,linear (alpha tuned),0.0,0.02,0.0,False
+0.02,4,3,linear (alpha tuned),0.0,0.0266,0.0,False
+0.02,4,4,linear (alpha tuned),0.0,0.02,0.0,False
+0.02,4,5,linear (alpha tuned),0.0066,0.0266,0.0,False
+0.02,4,6,linear (alpha tuned),0.0067,0.04,0.0,False
+0.02,5,0,mean,0.0067,0.02,0.0,False
+0.02,5,1,mean,0.0133,0.04,0.0,False
+0.02,5,2,mean,0.0333,0.0933,0.0,False
+0.02,5,3,mean,0.0133,0.1,0.0,False
+0.02,5,4,mean,0.04,0.0734,0.0,False
+0.02,5,5,mean,0.06,0.1066,0.0,False
+0.02,5,6,mean,0.0534,0.1134,0.0,False
+0.02,6,0,mean,0.02,0.0266,0.0,False
+0.02,6,1,noisy-OR,0.0067,0.02,0.0,False
+0.02,6,2,mean,0.02,0.0533,0.0,False
+0.02,6,3,mean,0.0667,0.0667,0.0,False
+0.02,6,4,mean,0.02,0.04,0.0,False
+0.02,6,5,mean,0.02,0.04,0.0,False
+0.02,6,6,mean,0.0466,0.06,0.0,False
+0.03,0,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.03,0,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.03,0,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.03,0,3,max-suspicion,0.0,0.0066,0.0,False
+0.03,0,4,mean,0.0,0.0066,0.0,False
+0.03,0,5,noisy-OR,0.0066,0.0066,0.0,False
+0.03,0,6,noisy-OR,0.0133,0.0133,0.0,False
+0.03,1,0,max-suspicion,0.0,0.0067,0.0,False
+0.03,1,1,mean,0.0,0.0067,0.0,False
+0.03,1,2,mean,0.0,0.0067,0.0,False
+0.03,1,3,max-suspicion,0.0,0.0066,0.0,False
+0.03,1,4,noisy-OR,0.0066,0.0133,0.0,False
+0.03,1,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.03,1,6,linear (alpha tuned),0.0,0.0,0.0,False
+0.03,2,0,max-suspicion,0.0,0.0067,0.0,False
+0.03,2,1,mean,0.0,0.0067,0.0,False
+0.03,2,2,mean,0.0,0.0067,0.0,False
+0.03,2,3,noisy-OR,0.0066,0.0066,0.0,False
+0.03,2,4,noisy-OR,0.0066,0.02,0.0,False
+0.03,2,5,linear (alpha tuned),0.0,0.0134,0.0,False
+0.03,2,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.03,3,0,max-suspicion,0.0,0.0066,0.0,False
+0.03,3,1,mean,0.0,0.0066,0.0,False
+0.03,3,2,mean,0.0067,0.0267,0.0,False
+0.03,3,3,linear (alpha tuned),0.0067,0.0267,0.0,False
+0.03,3,4,linear (alpha tuned),0.0,0.0333,0.0,False
+0.03,3,5,linear (alpha tuned),0.0,0.0333,0.0,False
+0.03,3,6,linear (alpha tuned),0.0,0.02,0.0,False
+0.03,4,0,linear (alpha tuned),0.0,0.0066,0.0,False
+0.03,4,1,noisy-OR,0.0066,0.0066,0.0,False
+0.03,4,2,noisy-OR,0.0067,0.0067,0.0,False
+0.03,4,3,max-suspicion,0.0067,0.02,0.0,False
+0.03,4,4,mean,0.0,0.0067,0.0,False
+0.03,4,5,mean,0.0,0.0133,0.0,False
+0.03,4,6,max-suspicion,0.0067,0.02,0.0,False
+0.03,5,0,noisy-OR,0.0067,0.0067,0.0,False
+0.03,5,1,linear (alpha tuned),0.0,0.0267,0.0,False
+0.03,5,2,linear (alpha tuned),0.0066,0.0466,0.0,False
+0.03,5,3,linear (alpha tuned),0.02,0.0467,0.0,False
+0.03,5,4,linear (alpha tuned),0.0266,0.08,0.0,False
+0.03,5,5,linear (alpha tuned),0.02,0.08,0.0,False
+0.03,5,6,linear (alpha tuned),0.0333,0.08,0.0,False
+0.03,6,0,linear (alpha tuned),0.0067,0.0134,0.0,False
+0.03,6,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.03,6,2,linear (alpha tuned),0.0,0.0067,0.0,False
+0.03,6,3,linear (alpha tuned),0.0066,0.02,0.0,False
+0.03,6,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.03,6,5,linear (alpha tuned),0.0,0.0133,0.0,False
+0.03,6,6,linear (alpha tuned),0.02,0.0333,0.0,False
+0.04,0,0,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,0,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,0,2,max-suspicion,0.0067,0.0133,0.0,False
+0.04,0,3,linear (alpha tuned),0.0,0.0067,0.0,False
+0.04,0,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.04,0,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,0,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,1,0,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,1,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,1,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,1,3,linear (alpha tuned),0.0,0.0067,0.0,False
+0.04,1,4,max-suspicion,0.0067,0.0067,0.0,False
+0.04,1,5,mean,0.0,0.0066,0.0,False
+0.04,1,6,mean,0.0,0.0133,0.0,False
+0.04,2,0,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,2,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.04,2,2,linear (alpha tuned),0.0066,0.0066,0.0,False
+0.04,2,3,linear (alpha tuned),0.0067,0.0067,0.0,False
+0.04,2,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.04,2,5,mean,0.0,0.0133,0.0,False
+0.04,2,6,mean,0.0,0.02,0.0,False
+0.04,3,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.04,3,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.04,3,2,linear (alpha tuned),0.0067,0.0134,0.0,False
+0.04,3,3,linear (alpha tuned),0.0066,0.0266,0.0,False
+0.04,3,4,linear (alpha tuned),0.0,0.0134,0.0,False
+0.04,3,5,mean,0.0067,0.0267,0.0,False
+0.04,3,6,mean,0.0067,0.0334,0.0,False
+0.04,4,0,noisy-OR,0.0067,0.0067,0.0,False
+0.04,4,1,mean,0.0,0.0066,0.0,False
+0.04,4,2,mean,0.0133,0.0133,0.0,False
+0.04,4,3,mean,0.0,0.0067,0.0,False
+0.04,4,4,max-suspicion,0.0066,0.0066,0.0,False
+0.04,4,5,mean,0.0,0.0067,0.0,False
+0.04,4,6,mean,0.0,0.0066,0.0,False
+0.04,5,0,max-suspicion,0.0067,0.0133,0.0,False
+0.04,5,1,linear (alpha tuned),0.0,0.0133,0.0,False
+0.04,5,2,mean,0.0066,0.0333,0.0,False
+0.04,5,3,linear (alpha tuned),0.0,0.02,0.0,False
+0.04,5,4,linear (alpha tuned),0.0067,0.0534,0.0,False
+0.04,5,5,linear (alpha tuned),0.0133,0.0666,0.0,False
+0.04,5,6,linear (alpha tuned),0.02,0.0933,0.0,False
+0.04,6,0,linear (alpha tuned),0.0,0.0133,0.0,False
+0.04,6,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.04,6,2,mean,0.0066,0.0266,0.0,False
+0.04,6,3,mean,0.0133,0.02,0.0,False
+0.04,6,4,mean,0.0134,0.0267,0.0,False
+0.04,6,5,linear (alpha tuned),0.0,0.02,0.0,False
+0.04,6,6,mean,0.0133,0.04,0.0,False
+0.05,0,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.05,0,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.05,0,2,mean,0.0,0.0067,0.0,False
+0.05,0,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.05,0,4,max-suspicion,0.0133,0.0133,0.0,False
+0.05,0,5,mean,0.0,0.0067,0.0,False
+0.05,0,6,linear (alpha tuned),0.0,0.0,0.0,False
+0.05,1,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.05,1,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.05,1,2,max-suspicion,0.0067,0.0134,0.0,False
+0.05,1,3,linear (alpha tuned),0.0,0.0067,0.0,False
+0.05,1,4,max-suspicion,0.0133,0.0133,0.0,False
+0.05,1,5,max-suspicion,0.0,0.0067,0.0,False
+0.05,1,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.05,2,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.05,2,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.05,2,2,max-suspicion,0.0067,0.0134,0.0,False
+0.05,2,3,linear (alpha tuned),0.0,0.0067,0.0,False
+0.05,2,4,max-suspicion,0.0133,0.0133,0.0,False
+0.05,2,5,max-suspicion,0.0,0.0067,0.0,False
+0.05,2,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.05,3,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.05,3,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.05,3,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.05,3,3,linear (alpha tuned),0.0,0.0133,0.0,False
+0.05,3,4,max-suspicion,0.0066,0.0066,0.0,False
+0.05,3,5,noisy-OR,0.0066,0.0133,0.0,False
+0.05,3,6,linear (alpha tuned),0.0,0.02,0.0,False
+0.05,4,0,mean,0.0,0.0067,0.0,False
+0.05,4,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.05,4,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.05,4,3,mean,0.0067,0.0133,0.0,False
+0.05,4,4,max-suspicion,0.0134,0.02,0.0,False
+0.05,4,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.05,4,6,linear (alpha tuned),0.0,0.02,0.0,False
+0.05,5,0,max-suspicion,0.0,0.0067,0.0,False
+0.05,5,1,linear (alpha tuned),0.0067,0.02,0.0,False
+0.05,5,2,linear (alpha tuned),0.0133,0.0333,0.0,False
+0.05,5,3,linear (alpha tuned),0.0066,0.0266,0.0,False
+0.05,5,4,linear (alpha tuned),0.0067,0.0333,0.0,False
+0.05,5,5,linear (alpha tuned),0.0133,0.0466,0.0,False
+0.05,5,6,linear (alpha tuned),0.0134,0.08,0.0,False
+0.05,6,0,linear (alpha tuned),0.0,0.0134,0.0,False
+0.05,6,1,linear (alpha tuned),0.0,0.0133,0.0,False
+0.05,6,2,linear (alpha tuned),0.0,0.02,0.0,False
+0.05,6,3,linear (alpha tuned),0.0,0.0134,0.0,False
+0.05,6,4,mean,0.0066,0.02,0.0,False
+0.05,6,5,mean,0.0067,0.0267,0.0,False
+0.05,6,6,linear (alpha tuned),0.0,0.04,0.0,False
+0.065,0,0,max-suspicion,0.0067,0.0067,0.0,False
+0.065,0,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.065,0,2,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,0,3,mean,0.0067,0.0067,0.0,False
+0.065,0,4,mean,0.0066,0.0133,0.0,False
+0.065,0,5,linear (alpha tuned),0.0,0.0,0.0,False
+0.065,0,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,1,0,max-suspicion,0.0067,0.0067,0.0,False
+0.065,1,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.065,1,2,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,1,3,mean,0.0067,0.0067,0.0,False
+0.065,1,4,mean,0.0067,0.0134,0.0,False
+0.065,1,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,1,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,2,0,max-suspicion,0.0067,0.0067,0.0,False
+0.065,2,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.065,2,2,mean,0.0067,0.0067,0.0,False
+0.065,2,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.065,2,4,mean,0.0067,0.0134,0.0,False
+0.065,2,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,2,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,3,0,max-suspicion,0.0066,0.0066,0.0,False
+0.065,3,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.065,3,2,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,3,3,linear (alpha tuned),0.0,0.0066,0.0,False
+0.065,3,4,mean,0.0066,0.0133,0.0,False
+0.065,3,5,linear (alpha tuned),0.0,0.0133,0.0,False
+0.065,3,6,linear (alpha tuned),0.0,0.0134,0.0,False
+0.065,4,0,max-suspicion,0.0067,0.0067,0.0,False
+0.065,4,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.065,4,2,max-suspicion,0.0,0.0066,0.0,False
+0.065,4,3,linear (alpha tuned),0.0,0.0134,0.0,False
+0.065,4,4,noisy-OR,0.0067,0.0267,0.0,False
+0.065,4,5,noisy-OR,0.0067,0.0133,0.0,False
+0.065,4,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.065,5,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,5,1,linear (alpha tuned),0.0,0.0133,0.0,False
+0.065,5,2,linear (alpha tuned),0.0,0.0133,0.0,False
+0.065,5,3,linear (alpha tuned),0.0,0.0333,0.0,False
+0.065,5,4,linear (alpha tuned),0.0067,0.02,0.0,False
+0.065,5,5,linear (alpha tuned),0.0067,0.0534,0.0,False
+0.065,5,6,mean,0.0066,0.04,0.0,False
+0.065,6,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.065,6,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.065,6,2,linear (alpha tuned),0.0,0.0333,0.0,False
+0.065,6,3,linear (alpha tuned),0.0,0.0266,0.0,False
+0.065,6,4,linear (alpha tuned),0.0,0.0334,0.0,False
+0.065,6,5,mean,0.0067,0.0334,0.0,False
+0.065,6,6,mean,0.0067,0.0267,0.0,False
+0.08,0,0,max-suspicion,0.0066,0.0133,0.0,False
+0.08,0,1,max-suspicion,0.0067,0.0134,0.0,False
+0.08,0,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.08,0,3,linear (alpha tuned),0.0,0.02,0.0,False
+0.08,0,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.08,0,5,noisy-OR,0.0067,0.0067,0.0,False
+0.08,0,6,mean,0.0066,0.0133,0.0,False
+0.08,1,0,max-suspicion,0.0066,0.0133,0.0,False
+0.08,1,1,mean,0.0,0.0067,0.0,False
+0.08,1,2,max-suspicion,0.0067,0.0067,0.0,False
+0.08,1,3,linear (alpha tuned),0.0,0.0133,0.0,False
+0.08,1,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.08,1,5,max-suspicion,0.0,0.0133,0.0,False
+0.08,1,6,mean,0.0,0.0066,0.0,False
+0.08,2,0,max-suspicion,0.0066,0.0133,0.0,False
+0.08,2,1,mean,0.0,0.0067,0.0,False
+0.08,2,2,max-suspicion,0.0067,0.0067,0.0,False
+0.08,2,3,linear (alpha tuned),0.0,0.0133,0.0,False
+0.08,2,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.08,2,5,max-suspicion,0.0,0.0133,0.0,False
+0.08,2,6,mean,0.0,0.0066,0.0,False
+0.08,3,0,max-suspicion,0.0067,0.0133,0.0,False
+0.08,3,1,mean,0.0,0.0066,0.0,False
+0.08,3,2,max-suspicion,0.0066,0.0066,0.0,False
+0.08,3,3,linear (alpha tuned),0.0,0.0133,0.0,False
+0.08,3,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.08,3,5,max-suspicion,0.0,0.0134,0.0,False
+0.08,3,6,mean,0.0,0.0067,0.0,False
+0.08,4,0,max-suspicion,0.0133,0.0133,0.0,False
+0.08,4,1,max-suspicion,0.0134,0.0134,0.0,False
+0.08,4,2,max-suspicion,0.0134,0.02,0.0,False
+0.08,4,3,linear (alpha tuned),0.0,0.0067,0.0,False
+0.08,4,4,mean,0.0,0.0134,0.0,False
+0.08,4,5,max-suspicion,0.0067,0.02,0.0,False
+0.08,4,6,max-suspicion,0.0133,0.0133,0.0,False
+0.08,5,0,mean,0.0,0.0067,0.0,False
+0.08,5,1,linear (alpha tuned),0.0067,0.0067,0.0,False
+0.08,5,2,linear (alpha tuned),0.0,0.02,0.0,False
+0.08,5,3,linear (alpha tuned),0.0,0.0467,0.0,False
+0.08,5,4,linear (alpha tuned),0.0,0.0267,0.0,False
+0.08,5,5,linear (alpha tuned),0.0,0.0267,0.0,False
+0.08,5,6,linear (alpha tuned),0.0,0.0266,0.0,False
+0.08,6,0,mean,0.0066,0.0066,0.0,False
+0.08,6,1,mean,0.0066,0.0133,0.0,False
+0.08,6,2,linear (alpha tuned),0.0,0.02,0.0,False
+0.08,6,3,linear (alpha tuned),0.0,0.0267,0.0,False
+0.08,6,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.08,6,5,linear (alpha tuned),0.0,0.0134,0.0,False
+0.08,6,6,linear (alpha tuned),0.0,0.02,0.0,False
+0.1,0,0,mean,0.0,0.0066,0.0,False
+0.1,0,1,mean,0.0066,0.0133,0.0,False
+0.1,0,2,mean,0.0,0.0067,0.0,False
+0.1,0,3,mean,0.0,0.0067,0.0,False
+0.1,0,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.1,0,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.1,0,6,linear (alpha tuned),0.0,0.0133,0.0,False
+0.1,1,0,mean,0.0,0.0066,0.0,False
+0.1,1,1,mean,0.0,0.0066,0.0,False
+0.1,1,2,mean,0.0,0.0067,0.0,False
+0.1,1,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.1,1,4,linear (alpha tuned),0.0,0.0066,0.0,False
+0.1,1,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.1,1,6,mean,0.0,0.0067,0.0,False
+0.1,2,0,mean,0.0,0.0066,0.0,False
+0.1,2,1,mean,0.0,0.0066,0.0,False
+0.1,2,2,mean,0.0,0.0067,0.0,False
+0.1,2,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.1,2,4,linear (alpha tuned),0.0,0.0066,0.0,False
+0.1,2,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.1,2,6,mean,0.0,0.0067,0.0,False
+0.1,3,0,mean,0.0,0.0067,0.0,False
+0.1,3,1,mean,0.0,0.0067,0.0,False
+0.1,3,2,mean,0.0,0.0066,0.0,False
+0.1,3,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.1,3,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.1,3,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.1,3,6,mean,0.0,0.0066,0.0,False
+0.1,4,0,max-suspicion,0.0067,0.0133,0.0,False
+0.1,4,1,noisy-OR,0.0066,0.0066,0.0,False
+0.1,4,2,mean,0.0,0.0067,0.0,False
+0.1,4,3,max-suspicion,0.0067,0.0067,0.0,False
+0.1,4,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.1,4,5,max-suspicion,0.0,0.0134,0.0,False
+0.1,4,6,mean,0.0,0.02,0.0,False
+0.1,5,0,max-suspicion,0.0133,0.0133,0.0,False
+0.1,5,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.1,5,2,linear (alpha tuned),0.0,0.0134,0.0,False
+0.1,5,3,mean,0.0,0.0134,0.0,False
+0.1,5,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.1,5,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.1,5,6,linear (alpha tuned),0.0,0.02,0.0,False
+0.1,6,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.1,6,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.1,6,2,mean,0.0,0.0067,0.0,False
+0.1,6,3,linear (alpha tuned),0.0,0.0334,0.0,False
+0.1,6,4,mean,0.0067,0.0134,0.0,False
+0.1,6,5,linear (alpha tuned),0.0,0.02,0.0,False
+0.1,6,6,linear (alpha tuned),0.0,0.0134,0.0,False
+0.12,0,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.12,0,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,0,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,0,3,mean,0.0,0.0066,0.0,False
+0.12,0,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.12,0,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,0,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,1,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.12,1,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.12,1,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,1,3,mean,0.0,0.0133,0.0,False
+0.12,1,4,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,1,5,linear (alpha tuned),0.0,0.0133,0.0,False
+0.12,1,6,linear (alpha tuned),0.0,0.0133,0.0,False
+0.12,2,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.12,2,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.12,2,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,2,3,mean,0.0,0.0133,0.0,False
+0.12,2,4,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,2,5,linear (alpha tuned),0.0,0.0133,0.0,False
+0.12,2,6,linear (alpha tuned),0.0,0.0133,0.0,False
+0.12,3,0,mean,0.0067,0.0067,0.0,False
+0.12,3,1,mean,0.0067,0.0067,0.0,False
+0.12,3,2,linear (alpha tuned),0.0,0.0067,0.0,False
+0.12,3,3,mean,0.0,0.0133,0.0,False
+0.12,3,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.12,3,5,linear (alpha tuned),0.0,0.0133,0.0,False
+0.12,3,6,linear (alpha tuned),0.0,0.0133,0.0,False
+0.12,4,0,mean,0.0,0.0067,0.0,False
+0.12,4,1,mean,0.0,0.0067,0.0,False
+0.12,4,2,max-suspicion,0.0066,0.0066,0.0,False
+0.12,4,3,max-suspicion,0.0,0.0067,0.0,False
+0.12,4,4,mean,0.0,0.0067,0.0,False
+0.12,4,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.12,4,6,mean,0.0,0.0067,0.0,False
+0.12,5,0,linear (alpha tuned),0.0,0.0133,0.0,False
+0.12,5,1,max-suspicion,0.0066,0.0066,0.0,False
+0.12,5,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,5,3,linear (alpha tuned),0.0,0.0066,0.0,False
+0.12,5,4,mean,0.0,0.0067,0.0,False
+0.12,5,5,linear (alpha tuned),0.0,0.0,0.0,False
+0.12,5,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.12,6,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.12,6,1,linear (alpha tuned),0.0067,0.0134,0.0,False
+0.12,6,2,linear (alpha tuned),0.0,0.0134,0.0,False
+0.12,6,3,linear (alpha tuned),0.0,0.0333,0.0,False
+0.12,6,4,linear (alpha tuned),0.0,0.0267,0.0,False
+0.12,6,5,linear (alpha tuned),0.0,0.04,0.0,False
+0.12,6,6,mean,0.0,0.04,0.0,False
+0.15,0,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,0,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.15,0,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,0,3,max-suspicion,0.0067,0.0067,0.0,False
+0.15,0,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,0,5,linear (alpha tuned),0.0,0.0134,0.0,False
+0.15,0,6,linear (alpha tuned),0.0,0.02,0.0,False
+0.15,1,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,1,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,1,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,1,3,max-suspicion,0.0067,0.0067,0.0,False
+0.15,1,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,1,5,linear (alpha tuned),0.0067,0.0067,0.0,False
+0.15,1,6,linear (alpha tuned),0.0,0.0134,0.0,False
+0.15,2,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,2,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,2,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,2,3,max-suspicion,0.0067,0.0067,0.0,False
+0.15,2,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,2,5,linear (alpha tuned),0.0067,0.0067,0.0,False
+0.15,2,6,linear (alpha tuned),0.0,0.0134,0.0,False
+0.15,3,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,3,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,3,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,3,3,mean,0.0,0.0067,0.0,False
+0.15,3,4,mean,0.0066,0.0066,0.0,False
+0.15,3,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.15,3,6,linear (alpha tuned),0.0,0.0133,0.0,False
+0.15,4,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.15,4,1,linear (alpha tuned),0.0067,0.0134,0.0,False
+0.15,4,2,linear (alpha tuned),0.0,0.0067,0.0,False
+0.15,4,3,noisy-OR,0.0067,0.0067,0.0,False
+0.15,4,4,linear (alpha tuned),0.0,0.0066,0.0,False
+0.15,4,5,linear (alpha tuned),0.0067,0.0067,0.0,False
+0.15,4,6,linear (alpha tuned),0.0066,0.0133,0.0,False
+0.15,5,0,linear (alpha tuned),0.0,0.0133,0.0,False
+0.15,5,1,linear (alpha tuned),0.0,0.0134,0.0,False
+0.15,5,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.15,5,3,max-suspicion,0.0133,0.02,0.0,False
+0.15,5,4,linear (alpha tuned),0.0066,0.0133,0.0,False
+0.15,5,5,linear (alpha tuned),0.0066,0.0133,0.0,False
+0.15,5,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.15,6,0,linear (alpha tuned),0.0,0.02,0.0,False
+0.15,6,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.15,6,2,linear (alpha tuned),0.0066,0.0133,0.0,False
+0.15,6,3,mean,0.0067,0.02,0.0,False
+0.15,6,4,linear (alpha tuned),0.0066,0.0133,0.0,False
+0.15,6,5,linear (alpha tuned),0.0,0.0134,0.0,False
+0.15,6,6,linear (alpha tuned),0.0,0.02,0.0,False
+0.18,0,0,max-suspicion,0.0067,0.0133,0.0,False
+0.18,0,1,max-suspicion,0.0067,0.0133,0.0,False
+0.18,0,2,max-suspicion,0.0133,0.0133,0.0,False
+0.18,0,3,max-suspicion,0.0066,0.0066,0.0,False
+0.18,0,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.18,0,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,0,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,1,0,max-suspicion,0.0067,0.0133,0.0,False
+0.18,1,1,max-suspicion,0.0067,0.0133,0.0,False
+0.18,1,2,max-suspicion,0.0133,0.0133,0.0,False
+0.18,1,3,max-suspicion,0.0066,0.0066,0.0,False
+0.18,1,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.18,1,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,1,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,2,0,max-suspicion,0.0067,0.0133,0.0,False
+0.18,2,1,max-suspicion,0.0067,0.0133,0.0,False
+0.18,2,2,max-suspicion,0.0133,0.0133,0.0,False
+0.18,2,3,max-suspicion,0.0066,0.0066,0.0,False
+0.18,2,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.18,2,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,2,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,3,0,max-suspicion,0.0067,0.0134,0.0,False
+0.18,3,1,max-suspicion,0.0067,0.0134,0.0,False
+0.18,3,2,max-suspicion,0.0133,0.0133,0.0,False
+0.18,3,3,max-suspicion,0.0067,0.0067,0.0,False
+0.18,3,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.18,3,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,3,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,4,0,max-suspicion,0.0066,0.0066,0.0,False
+0.18,4,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.18,4,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.18,4,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.18,4,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,4,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.18,4,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.18,5,0,linear (alpha tuned),0.0,0.0066,0.0,False
+0.18,5,1,max-suspicion,0.0133,0.0133,0.0,False
+0.18,5,2,linear (alpha tuned),0.0066,0.0066,0.0,False
+0.18,5,3,max-suspicion,0.0066,0.0066,0.0,False
+0.18,5,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,5,5,linear (alpha tuned),0.0,0.0134,0.0,False
+0.18,5,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.18,6,0,max-suspicion,0.0066,0.0066,0.0,False
+0.18,6,1,max-suspicion,0.0066,0.0133,0.0,False
+0.18,6,2,linear (alpha tuned),0.0067,0.0133,0.0,False
+0.18,6,3,linear (alpha tuned),0.0,0.0133,0.0,False
+0.18,6,4,linear (alpha tuned),0.0,0.0066,0.0,False
+0.18,6,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.18,6,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.2,0,0,linear (alpha tuned),0.0067,0.0067,0.0,False
+0.2,0,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,0,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.2,0,3,linear (alpha tuned),0.0,0.0133,0.0,False
+0.2,0,4,linear (alpha tuned),0.0067,0.0134,0.0,False
+0.2,0,5,linear (alpha tuned),0.0,0.0134,0.0,False
+0.2,0,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,1,0,linear (alpha tuned),0.0067,0.0067,0.0,False
+0.2,1,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,1,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.2,1,3,linear (alpha tuned),0.0,0.0133,0.0,False
+0.2,1,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,1,5,linear (alpha tuned),0.0,0.0134,0.0,False
+0.2,1,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,2,0,linear (alpha tuned),0.0067,0.0067,0.0,False
+0.2,2,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,2,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.2,2,3,linear (alpha tuned),0.0,0.0133,0.0,False
+0.2,2,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,2,5,linear (alpha tuned),0.0,0.0134,0.0,False
+0.2,2,6,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,3,0,linear (alpha tuned),0.0066,0.0066,0.0,False
+0.2,3,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,3,2,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,3,3,linear (alpha tuned),0.0,0.0134,0.0,False
+0.2,3,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,3,5,linear (alpha tuned),0.0,0.0133,0.0,False
+0.2,3,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.2,4,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.2,4,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.2,4,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.2,4,3,linear (alpha tuned),0.0066,0.0066,0.0,False
+0.2,4,4,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,4,5,mean,0.0,0.0067,0.0,False
+0.2,4,6,mean,0.0,0.0133,0.0,False
+0.2,5,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,5,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.2,5,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.2,5,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.2,5,4,linear (alpha tuned),0.0066,0.0066,0.0,False
+0.2,5,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.2,5,6,linear (alpha tuned),0.0,0.0,0.0,False
+0.2,6,0,max-suspicion,0.0067,0.0067,0.0,False
+0.2,6,1,max-suspicion,0.0067,0.0067,0.0,False
+0.2,6,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.2,6,3,linear (alpha tuned),0.0,0.0134,0.0,False
+0.2,6,4,mean,0.0,0.0067,0.0,False
+0.2,6,5,mean,0.0,0.0067,0.0,False
+0.2,6,6,max-suspicion,0.0067,0.0067,0.0,False
+0.25,0,0,mean,0.0,0.0066,0.0,False
+0.25,0,1,mean,0.0066,0.0066,0.0,False
+0.25,0,2,linear (alpha tuned),0.0,0.0133,0.0,False
+0.25,0,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,0,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,0,5,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,0,6,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,1,0,mean,0.0,0.0066,0.0,False
+0.25,1,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.25,1,2,linear (alpha tuned),0.0,0.0133,0.0,False
+0.25,1,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,1,4,mean,0.0066,0.0066,0.0,False
+0.25,1,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.25,1,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.25,2,0,mean,0.0,0.0066,0.0,False
+0.25,2,1,linear (alpha tuned),0.0,0.0066,0.0,False
+0.25,2,2,linear (alpha tuned),0.0,0.0133,0.0,False
+0.25,2,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,2,4,mean,0.0066,0.0066,0.0,False
+0.25,2,5,linear (alpha tuned),0.0,0.0066,0.0,False
+0.25,2,6,linear (alpha tuned),0.0,0.0066,0.0,False
+0.25,3,0,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,3,1,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,3,2,linear (alpha tuned),0.0,0.0066,0.0,False
+0.25,3,3,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,3,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,3,5,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,3,6,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,4,0,linear (alpha tuned),0.0,0.0067,0.0,False
+0.25,4,1,linear (alpha tuned),0.0,0.0067,0.0,False
+0.25,4,2,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,4,3,mean,0.0,0.0067,0.0,False
+0.25,4,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,4,5,linear (alpha tuned),0.0,0.0067,0.0,False
+0.25,4,6,max-suspicion,0.0067,0.0067,0.0,False
+0.25,5,0,max-suspicion,0.0134,0.0134,0.0,False
+0.25,5,1,max-suspicion,0.0066,0.0066,0.0,False
+0.25,5,2,max-suspicion,0.0067,0.0067,0.0,False
+0.25,5,3,max-suspicion,0.0067,0.0067,0.0,False
+0.25,5,4,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,5,5,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,5,6,linear (alpha tuned),0.0,0.0,0.0,False
+0.25,6,0,max-suspicion,0.0133,0.0133,0.0,False
+0.25,6,1,max-suspicion,0.0066,0.0066,0.0,False
+0.25,6,2,max-suspicion,0.0133,0.0133,0.0,False
+0.25,6,3,max-suspicion,0.0066,0.0066,0.0,False
+0.25,6,4,linear (alpha tuned),0.0,0.0133,0.0,False
+0.25,6,5,linear (alpha tuned),0.0,0.0133,0.0,False
+0.25,6,6,linear (alpha tuned),0.0,0.0067,0.0,False

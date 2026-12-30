@@ -1,0 +1,7 @@
+Highlights
+
+- Calibrating fusion rules to a common false-positive rate is necessary, not sufficient
+- The adversary's budget split across branches reverses 15 of 29 rule comparisons
+- Only 86 of 735 cells carry a winner whose margin survives resampling
+- Among those, the allocation decides the winner and the operating point never does
+- Branch agreement makes rules calibration-equivalent, so separability is measurable
