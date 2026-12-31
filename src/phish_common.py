@@ -66,7 +66,7 @@ N_JOBS = -1
 # Version of this library. Every notebook checks it against the version it was built
 # for and stops with a readable message when the two differ. Without this check a stale
 # phish_common.py on Drive surfaces as an obscure AttributeError deep in a later cell.
-LIB_VERSION = 45
+LIB_VERSION = 46
 
 PROJECT_DIR = DATA_DIR = STATE_DIR = RESULTS_DIR = WORK_DIR = SCRATCH_DIR = None
 MAPPING_PATH = HTML_ZIP_PATH = None
@@ -151,6 +151,7 @@ STAGE_NAMES = {
     19: 'Effect size behind the instability index',
     20: 'Separability: when a fusion comparison can say anything',
     21: 'Learned-combiner baseline: would learning the fusion have been better?',
+    22: 'The allocation-robust combiner, learned in Proposition 1 coordinates',
 }
 
 def _stage_path(stage):
@@ -4727,6 +4728,10 @@ EXPECTED_OUTPUTS = {
          ('separability_prediction.csv', 'clean disagreement against decisive cells', False),
          ('allocation_sign_test.csv', 'sign of the asymmetry against the winner', False),
          ('fig_separability.png', 'separability figure', False)],
+    22: [('arc_worst_case.csv', 'held-out worst case, learned against fixed', False),
+         ('arc_learned_shape.csv', 'the f(d) the attacker forces', False),
+         ('arc_tests.csv', 'paired tests against each comparator', False),
+         ('fig_arc.png', 'allocation-robust combiner figure', False)],
     21: [('learned_combiner_baseline.csv', 'fixed against learned combiners, corpus 1', False),
          ('learned_combiner_tests.csv', 'paired tests against the deployed rule', False),
          ('learned_combiner_trials.csv', 'per-seed split-half trials, corpus 1', False),
@@ -9381,5 +9386,354 @@ def _fig_learned_combiner():
 
 
 PAPER_FIGURE_JOBS.append(('learned combiner baseline', _fig_learned_combiner))
+_fns = [j[1] for j in PAPER_FIGURE_JOBS]
+assert len(_fns) == len(set(_fns)), 'a figure function is listed twice'
+
+
+# ---------------------------------------------------------------------------
+# Stage 22: the allocation-robust combiner, learned in Proposition 1's
+#           coordinates
+#
+# Proposition 1 writes every combining rule in this work as a function of the
+# branch agreement and the branch disagreement,
+#
+#     m = (pu + ph) / 2            d = pu - ph
+#
+# and the four fixed rules differ only in what they do with d:
+#
+#     mean           f(d) = 0
+#     linear         f(d) = (alpha - 1/2) d
+#     max-suspicion  f(d) = |d| / 2
+#     noisy-OR       d^2/4, with its own term in m
+#
+# They are four points in a family, chosen by convention rather than by
+# evidence. This stage learns the member of that family that an attacker
+# choosing a budget allocation can hurt least, and measures what that is
+# worth against the four.
+#
+#     g(m, d) = m + f(d),     f piecewise linear on a grid of knots in d
+#
+# Three things follow from writing it this way rather than training a stacker
+# on (pu, ph) directly.
+#
+# First, the four fixed rules are nested inside the learned family, so the
+# comparison is like for like: the same functional form, with f chosen by
+# evidence instead of by convention. A stacker on the raw scores is a
+# different object and, as stage 21 measured, gains nothing at the deployment
+# operating point.
+#
+# Second, Proposition 1 still holds for the learned rule. When d = 0 the
+# learned rule reduces to m, exactly as the fixed four do, so it ranks rows
+# identically to them and the separability criterion of stage 20 applies to it
+# unchanged. The theory is not weakened by learning inside it; it is what
+# makes the parameterisation possible.
+#
+# Third, the objective is the one the threat model implies and no fixed rule
+# is chosen for: worst-case detection over the allocations an attacker can
+# afford at a given budget. The tuned-linear rule maximises clean validation
+# PR-AUC, which is a different question and, at the budgets where the ordering
+# inverts, close to the opposite one.
+#
+# THIS IS NOT AN EIGHTH PRIMARY CLASSIFIER FAMILY. It is a combining rule, at
+# the same level as the four fixed ones, with one piecewise-linear function of
+# a single scalar as its parameter. The seven families of stage 4 are
+# untouched. assert_seven_families() guards that here as it does in stage 21.
+#
+# The protocol: the attacked pages are split in half; f is fitted on one half
+# and the worst case is read off the other. Every rule, learned or fixed, has
+# its threshold set on the zero-budget scores of whichever half it is being
+# evaluated on, which is the matched clean operating point the published grid
+# uses, and uses no attacked information. The linear rule with alpha re-tuned
+# for the worst case on the training half is included as the strongest fair
+# baseline: if the learned f cannot beat it, the extra flexibility is not
+# earning its place and the finding is that re-tuning alpha is enough.
+# ---------------------------------------------------------------------------
+
+ARC_KNOTS = (-1.0, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0)
+ARC_BUDGETS = (3, 5, 7, 9)
+ARC_SEEDS = tuple(range(15))
+ARC_CLEAN_DETECT = 0.90     # the matched clean operating point of the grid
+# Written out rather than computed as 1 - ARC_CLEAN_DETECT, which in binary
+# floating point is 0.09999999999999998. np.quantile interpolates between
+# order statistics, so that last bit can move the threshold across a row and
+# change a detection rate by 1/n. The published grid reproduces exactly at
+# 0.10, so 0.10 is what is used.
+ARC_CLEAN_Q = 0.10
+
+
+def _arc_free(knots=ARC_KNOTS):
+    """Indices of the knots that are free. f(0)=0, since a constant shifts
+    every score equally and cannot change a ranking or a calibrated decision."""
+    return [i for i, k in enumerate(knots) if k != 0.0]
+
+
+def arc_f(theta, knots=ARC_KNOTS):
+    """The learned disagreement response, as a callable."""
+    v = np.zeros(len(knots))
+    v[_arc_free(knots)] = np.asarray(theta, dtype=float)
+    kn = np.asarray(knots, dtype=float)
+    return lambda d: np.interp(np.asarray(d, dtype=float), kn, v)
+
+
+def arc_score(pu, ph, theta, knots=ARC_KNOTS):
+    """g(m,d) = m + f(d), the learned member of Proposition 1's family."""
+    pu = np.asarray(pu, dtype=float)
+    ph = np.asarray(ph, dtype=float)
+    return 0.5 * (pu + ph) + arc_f(theta, knots)(pu - ph)
+
+
+def arc_pack(attack_scores, rows=None):
+    """Attacked branch scores keyed by allocation.
+
+    attack_scores: the frame stage 9 writes as attack_strategy_scores.csv,
+    with columns row, strategy (or ku and kh), cost, p_url, p_html.
+    """
+    df = attack_scores
+    if 'ku' not in df.columns or 'kh' not in df.columns:
+        kk = df['strategy'].astype(str).str.extract(r'(\d+)u\+(\d+)h').astype(int)
+        df = df.assign(ku=kk[0], kh=kk[1])
+    if rows is not None:
+        df = df[df['row'].isin(np.asarray(rows))]
+    packed, cost = {}, {}
+    for (ku, kh), g in df.groupby(['ku', 'kh']):
+        packed[(int(ku), int(kh))] = (g['p_url'].to_numpy(dtype=float),
+                                      g['p_html'].to_numpy(dtype=float))
+        cost[(int(ku), int(kh))] = int(g['cost'].iloc[0])
+    if (0, 0) not in packed:
+        raise ValueError('the attack frame has no zero-budget rows, so no '
+                         'clean operating point can be matched')
+    return packed, cost
+
+
+def arc_worst_at_budget(scorer, packed, cost, budget, clean_detect=ARC_CLEAN_DETECT):
+    """Detection under the allocation an attacker affording `budget` would pick.
+
+    The threshold is set on the zero-budget scores of these same pages, so
+    every rule is compared at the same clean detection rate. That is the
+    control the published allocation grid uses, and it uses no attacked
+    information.
+    """
+    pu0, ph0 = packed[(0, 0)]
+    q = ARC_CLEAN_Q if abs(clean_detect - ARC_CLEAN_DETECT) < 1e-12 else 1.0 - clean_detect
+    thr = float(np.quantile(scorer(pu0, ph0), q))
+    det = [float((scorer(*packed[s]) >= thr).mean())
+           for s in packed if cost[s] <= budget]
+    if not det:
+        return float('nan')
+    return float(min(det))
+
+
+def arc_fit(packed, cost, budget, seed=0, knots=ARC_KNOTS, maxiter=45,
+            clean_detect=ARC_CLEAN_DETECT):
+    """Fit f for worst-case detection at this budget.
+
+    Worst-case detection is a step function of the parameters, so there is no
+    gradient to follow and no surrogate is used: the hard objective is
+    searched directly. It is cheap, a few thousand comparisons per evaluation.
+    """
+    from scipy.optimize import differential_evolution
+
+    def neg(theta):
+        v = arc_worst_at_budget(lambda u, h: arc_score(u, h, theta, knots),
+                                packed, cost, budget, clean_detect)
+        return 1.0 if not np.isfinite(v) else -v
+
+    r = differential_evolution(neg, [(-1.0, 1.0)] * len(_arc_free(knots)),
+                               seed=seed, maxiter=maxiter, popsize=18,
+                               tol=1e-8, polish=False, init='sobol')
+    return np.asarray(r.x, dtype=float), float(-r.fun)
+
+
+def arc_fit_alpha_worstcase(packed, cost, budget, grid=101,
+                            clean_detect=ARC_CLEAN_DETECT):
+    """The strongest fair fixed baseline: alpha chosen for the worst case.
+
+    The deployed alpha maximises clean validation PR-AUC. Re-tuning it for the
+    attacker's worst allocation is the cheapest thing a practitioner could do
+    on reading this paper, so the learned rule has to beat it, not merely beat
+    the published alpha.
+    """
+    best, ba = -1.0, 0.5
+    for a in np.linspace(0.0, 1.0, grid):
+        v = arc_worst_at_budget(lambda u, h, _a=a: _a * u + (1 - _a) * h,
+                                packed, cost, budget, clean_detect)
+        if np.isfinite(v) and v > best:
+            best, ba = float(v), float(a)
+    return ba, best
+
+
+def arc_evaluation(attack_scores, alpha, budgets=None, seeds=None,
+                   knots=ARC_KNOTS, clean_detect=ARC_CLEAN_DETECT,
+                   save=True, path='arc_worst_case.csv', prefix=''):
+    """Held-out worst-case detection for the learned rule and every fixed one."""
+    assert_seven_families()
+    budgets = tuple(budgets or ARC_BUDGETS)
+    seeds = tuple(seeds or ARC_SEEDS)
+    df = attack_scores
+    rows_all = np.asarray(sorted(df['row'].unique()))
+    if len(rows_all) < 40:
+        raise ValueError(f'only {len(rows_all)} attacked pages; too few to halve')
+    fixed = combiner_set(alpha)
+    recs, shapes = [], []
+    for budget in budgets:
+        for seed in seeds:
+            order = np.random.default_rng(1000 + seed).permutation(rows_all)
+            half = len(order) // 2
+            Ptr, Ctr = arc_pack(df, order[:half])
+            Pte, Cte = arc_pack(df, order[half:])
+            theta, w_tr = arc_fit(Ptr, Ctr, budget, seed=seed, knots=knots,
+                                  maxiter=45, clean_detect=clean_detect)
+            a_wc, _ = arc_fit_alpha_worstcase(Ptr, Ctr, budget, clean_detect=clean_detect)
+            rec = {'budget': int(budget), 'seed': int(seed),
+                   'n_train': half, 'n_test': len(order) - half,
+                   'alpha_worstcase': a_wc,
+                   'train_worst': w_tr,
+                   'ARC': arc_worst_at_budget(
+                       lambda u, h: arc_score(u, h, theta, knots),
+                       Pte, Cte, budget, clean_detect),
+                   'linear, alpha re-tuned': arc_worst_at_budget(
+                       lambda u, h: a_wc * u + (1 - a_wc) * h,
+                       Pte, Cte, budget, clean_detect)}
+            for n, fn in fixed.items():
+                rec[n] = arc_worst_at_budget(fn, Pte, Cte, budget, clean_detect)
+            rec['best fixed'] = max(rec[n] for n in fixed)
+            recs.append(rec)
+            shapes.append(dict({'budget': int(budget), 'seed': int(seed)},
+                               **{f'f({k:+.2f})': v for k, v in
+                                  zip([knots[i] for i in _arc_free(knots)], theta)}))
+    raw = pd.DataFrame(recs)
+    shape = pd.DataFrame(shapes)
+    if save:
+        save_csv(raw, prefix + path)
+        save_csv(shape, prefix + 'arc_learned_shape.csv')
+    return raw, shape
+
+
+def arc_tests(raw, comparators=('linear, alpha re-tuned', 'best fixed',
+                                'linear (alpha tuned)'),
+              save=True, path='arc_tests.csv', prefix=''):
+    """The learned rule against each comparator, paired across splits."""
+    from scipy import stats as _st
+    rows = []
+    for budget, g in raw.groupby('budget'):
+        for c in comparators:
+            if c not in g.columns:
+                continue
+            d = (g['ARC'] - g[c]).to_numpy(dtype=float)
+            if np.allclose(d.std(ddof=1), 0.0):
+                t, p = (np.inf, 0.0) if d.mean() else (0.0, 1.0)
+            else:
+                t, p = _st.ttest_1samp(d, 0.0)
+            rows.append({'budget': int(budget), 'comparator': c,
+                         'n_splits': int(len(d)), 'mean_gap': float(d.mean()),
+                         'sd_gap': float(d.std(ddof=1)), 't': float(t),
+                         'p_raw': float(p)})
+    out = pd.DataFrame(rows).sort_values('p_raw').reset_index(drop=True)
+    m = len(out)
+    out['p_holm'] = np.minimum(
+        np.maximum.accumulate((m - np.arange(m)) * out['p_raw'].to_numpy()), 1.0)
+    out['significant'] = out['p_holm'] < 0.05
+    out = out.sort_values(['budget', 'comparator']).reset_index(drop=True)
+    if save:
+        save_csv(out, prefix + path)
+    return out
+
+
+def arc_verdict(raw, tests, name='corpus 1'):
+    """What the learned rule bought, stated whichever way it came out."""
+    lines = [f'{name}: allocation-robust combiner, learned in Proposition 1 coordinates']
+    for budget, g in raw.groupby('budget'):
+        lines.append(f'  budget {budget}, held-out worst case over {int(g["n_test"].iloc[0])} '
+                     f'pages, mean of {len(g)} splits:')
+        for c in ('ARC', 'linear, alpha re-tuned', 'best fixed',
+                  'linear (alpha tuned)', 'max-suspicion', 'noisy-OR', 'mean'):
+            if c in g.columns:
+                lines.append(f'    {c:26s} {g[c].mean():.4f} (sd {g[c].std(ddof=1):.4f})')
+    sig = tests[tests['significant']]
+    lines.append(f'  paired tests: {len(sig)} of {len(tests)} survive Holm correction')
+    key = tests[tests['comparator'] == 'linear, alpha re-tuned']
+    if len(key) and not key['significant'].any():
+        lines.append('  VERDICT: the learned f does not beat a linear rule whose alpha is '
+                     're-tuned for the worst case. The finding is then that the gain comes '
+                     'from the OBJECTIVE, not from the extra flexibility: tuning for '
+                     'worst-case allocation rather than clean PR-AUC is what matters, and '
+                     'that is a one-parameter change to an existing rule.')
+    elif len(key):
+        for _, r in key[key['significant']].iterrows():
+            lines.append(f'  VERDICT at budget {r["budget"]}: the learned f beats the '
+                         f'worst-case-tuned linear rule by {r["mean_gap"]:+.4f} '
+                         f'(Holm p = {r["p_holm"]:.3g}); the extra flexibility earns its place')
+    bf = tests[tests['comparator'] == 'best fixed']
+    for _, r in bf.iterrows():
+        mark = 'yes' if r['significant'] else 'no'
+        lines.append(f'  vs the best of the four published rules at budget {r["budget"]}: '
+                     f'{r["mean_gap"]:+.4f} (Holm p = {r["p_holm"]:.3g}, differs: {mark})')
+    return '\n'.join(lines)
+
+
+def _fig_arc():
+    """Figure: what the learned rule is worth, and what shape it learned."""
+    raw = _mm_load('arc_worst_case.csv')
+    shape = _mm_load('arc_learned_shape.csv')
+    if raw is None:
+        return None
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+
+    ax = axes[0]
+    series = [('ARC', '#D64545', 'o-', 'learned $f$ (allocation-robust)'),
+              ('linear, alpha re-tuned', '#E8A33D', 's--', r'linear, $\alpha$ re-tuned'),
+              ('noisy-OR', '#1F6FD0', '^-', 'noisy-OR'),
+              ('max-suspicion', '#17543A', 'v-', 'max-suspicion'),
+              ('linear (alpha tuned)', '#777777', 'd:', r'linear, deployed $\alpha$')]
+    for col, c, mk, lab in series:
+        if col not in raw.columns:
+            continue
+        g = raw.groupby('budget')[col]
+        ax.errorbar(g.mean().index, g.mean().values,
+                    yerr=2 * g.std(ddof=1).values / np.sqrt(g.size().values),
+                    fmt=mk, color=c, lw=1.5, ms=5, capsize=3, label=lab)
+    ax.set_xlabel('attacker budget')
+    ax.set_ylabel('held-out worst-case detection')
+    ax.set_title('(a) What the objective is worth', fontsize=10)
+    ax.set_ylim(-0.03, 1.0)
+    ax.legend(frameon=False, fontsize=7.5)
+
+    ax = axes[1]
+    if shape is not None and len(shape):
+        kn = [float(c[2:-1]) for c in shape.columns if c.startswith('f(')]
+        cols = [c for c in shape.columns if c.startswith('f(')]
+        k = np.array(kn); o = np.argsort(k)
+        xs_k = np.r_[k[o][k[o] < 0], 0.0, k[o][k[o] > 0]]
+        _cols4 = ['#1F6FD0', '#E8A33D', '#17543A', '#D64545']
+        for (budget, g), c in zip(shape.groupby('budget'), _cols4):
+            # every split drawn faintly, the mean in bold: the spread between
+            # them is the point. A smooth mean curve here would hide that the
+            # fitted response is unstable from split to split.
+            for _, r in g.iterrows():
+                v = r[cols].to_numpy(dtype=float)
+                ax.plot(xs_k, np.r_[v[o][k[o] < 0], 0.0, v[o][k[o] > 0]],
+                        '-', color=c, lw=0.5, alpha=0.25)
+            v = g[cols].mean().to_numpy()
+            ax.plot(xs_k, np.r_[v[o][k[o] < 0], 0.0, v[o][k[o] > 0]],
+                    'o-', color=c, lw=1.8, ms=4, label=f'budget {budget}')
+        for lab, fn, c in ((r'mean: $f=0$', lambda d: 0 * d, '#999999'),
+                           (r'max: $f=|d|/2$', lambda d: np.abs(d) / 2, '#17543A')):
+            xs = np.linspace(-1, 1, 101)
+            ax.plot(xs, fn(xs), '--', color=c, lw=1.1, label=lab)
+        ax.axhline(0, color='#444', lw=0.8)
+        ax.axvline(0, color='#444', lw=0.8)
+        ax.set_xlabel('branch disagreement  $d = p_U - p_H$')
+        ax.set_ylabel('$f(d)$')
+        ax.set_title('(b) The fitted response is not smooth, and not stable\n'
+                     'across splits', fontsize=10)
+        ax.legend(frameon=False, fontsize=7.5)
+    fig.tight_layout()
+    path = 'fig_arc.png'
+    save_fig(fig, path)
+    plt.close(fig)
+    return path
+
+
+PAPER_FIGURE_JOBS.append(('allocation-robust combiner', _fig_arc))
 _fns = [j[1] for j in PAPER_FIGURE_JOBS]
 assert len(_fns) == len(set(_fns)), 'a figure function is listed twice'

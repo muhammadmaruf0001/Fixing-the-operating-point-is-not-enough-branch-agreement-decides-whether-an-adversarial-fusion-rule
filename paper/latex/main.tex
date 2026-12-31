@@ -107,7 +107,11 @@ attack ($\rho = 0.878$ against the decisive cells), and the same decomposition
 predicts which rule wins with no free parameter, correctly in 88.4\% of the 86
 decisive cells. A frozen-architecture replication on 20{,}000 further pages
 yields no decisive cell, as its clean rule spread, $11.4$ times smaller,
-predicts.
+predicts. Finally, the decomposition is constructive, not only diagnostic: the
+four rules are four points in the family $m + f(d)$, and fitting $f$ for
+worst-case detection over allocations raises held-out worst-case detection by
+$0.201$ and $0.428$ over the best of the four at the budgets where their
+ordering inverts, where the deployed rule detects nothing at all.
 \end{abstract}
 
 \begin{keyword}
@@ -391,6 +395,21 @@ contributes $+0.0174$ $F_1$ and $+0.0046$ PR-AUC; the operating point
 selected on one corpus does not transfer to an 18{,}354-row external one; the
 platform-hosted slice is not measurable under domain-disjoint splitting. All are
 in Sections~\ref{sec:results} and~\ref{sec:limitations}, not in a footnote.
+
+\item \textbf{The decomposition is constructive: a combining rule learned
+inside it.} Proposition~\ref{prop:collapse} writes every rule here as
+$m + f(d)$, so the four are four choices of $f$, made by convention and never
+against an attacker. Fitting $f$ for worst-case detection over the adversary's
+budget allocations raises held-out worst-case detection over the best of the
+four by $0.201$ at the budget where their ordering inverts and by $0.428$ one
+step beyond it, where the deployed rule detects nothing at all
+(Section~\ref{sec:arc}, Holm-corrected $p = 1.6\times10^{-5}$ and
+$4.5\times10^{-7}$). The four rules are nested inside the learned family, so
+the comparison is like for like, and Proposition~\ref{prop:collapse} continues
+to hold for the learned rule: at $d = 0$ it reduces to $m$ as the fixed four
+do. At the two lowest budgets it does not separate from the best fixed rule,
+and the fitted $f$ is neither smooth nor stable across splits, which we report
+in Section~\ref{sec:limitations}.
 \end{enumerate}
 
 \paragraph{How the argument runs} The results section is a single line of
@@ -1879,6 +1898,108 @@ promising something the data does not support.
 
 \FloatBarrier
 
+\subsection{A combining rule learned inside the decomposition}\label{sec:arc}
+
+Everything so far has treated the four rules as given and asked which one
+wins. Proposition~\ref{prop:collapse} invites a different question. It writes
+every rule here as $m + f(d)$, agreement plus a response to disagreement, and
+the four differ only in $f$: zero for the mean, $(\alpha-\tfrac12)d$ for the
+linear rule, $\lvert d\rvert/2$ for max-suspicion. They are four points in a
+family, and nothing in the literature chose them against an adversary. So fit
+$f$ against one.
+
+We take $f$ piecewise linear on seven knots in $d$, with $f(0) = 0$ since a
+constant shifts every score alike, and fit it for worst-case detection over
+the allocations an attacker can afford at a given budget. This is a combining
+rule, not a classifier: the seven families are untouched, and the four fixed
+rules are nested inside the family being searched, so the comparison is like
+for like rather than against a different kind of object. It is also the
+question Section~\ref{sec:learnedcombiner} was not asking: there a stacker on
+$(p_U, p_H)$ gained nothing, because on two inputs it is the linear rule; here
+the gain comes from the objective, since the deployed $\alpha$ maximises clean
+validation PR-AUC, which at the budgets where the ordering inverts is close to
+the opposite of robustness.
+
+Proposition~\ref{prop:collapse} survives the construction and in fact permits
+it. At $d = 0$ the learned rule reduces to $m$, exactly as the fixed four do,
+so it ranks rows identically to them and the separability criterion applies to
+it unchanged.
+
+% CHECK BEFORE SUBMISSION: every number here is from stage 22
+% (arc_worst_case.csv, arc_tests.csv).
+The attacked pages are split in half; $f$ is fitted on one half and the worst
+case read off the other, over fifteen splits. Every rule, learned or fixed, is
+thresholded on the \emph{zero-budget} scores of the half it is evaluated on,
+which is the matched clean operating point of the allocation grid and uses no
+attacked information. Two baselines matter more than the published four. The
+first is the linear rule with $\alpha$ re-tuned for the worst case on the
+training half, which is the cheapest thing a reader could do on finishing this
+paper. The second, \emph{best fixed}, is the best of the four chosen on the
+test half; that is an oracle and is biased in the fixed rules' favour, so a
+win over it is conservative.
+
+\begin{table}[htbp]
+ \centering
+ \small
+ \caption{Held-out worst-case detection over the allocations an attacker can
+ afford, mean of fifteen splits of the attacked pages. The deployed rule is
+ best at low budgets and detects nothing at all once the budget passes the
+ inversion.}
+ \label{tab:arc}
+ \begin{tabular}{lrrrr}
+  \toprule
+  & \multicolumn{4}{c}{attacker budget} \\
+  \cmidrule(l){2-5}
+  combiner & 3 & 5 & 7 & 9 \\
+  \midrule
+  learned $f$            & \textbf{0.834} & \textbf{0.775} & \textbf{0.767} & 0.668 \\
+  linear, $\alpha$ re-tuned & 0.745 & 0.681 & 0.627 & \textbf{0.686} \\
+  best fixed (oracle)    & 0.823 & 0.748 & 0.566 & 0.241 \\
+  linear, deployed $\alpha$ & 0.820 & 0.739 & 0.000 & 0.000 \\
+  mean                   & 0.772 & 0.708 & 0.245 & 0.070 \\
+  noisy-OR               & 0.725 & 0.633 & 0.556 & 0.233 \\
+  max-suspicion          & 0.659 & 0.584 & 0.480 & 0.241 \\
+  \bottomrule
+ \end{tabular}
+\end{table}
+
+Five of twelve paired comparisons survive Holm correction. Against the best of
+the four published rules the learned $f$ gains $+0.201$ at budget 7
+($p = 1.6\times10^{-5}$) and $+0.428$ at budget 9 ($p = 4.5\times10^{-7}$);
+against the deployed rule, which detects nothing at either, it gains $+0.767$
+and $+0.668$. At budgets 3 and 5 it does not separate from the best fixed rule
+($+0.011$, $p = 0.86$; $+0.027$, $p = 0.77$), which is what one would expect
+where the rules have not yet diverged.
+
+Two results here cut against the learned rule and we report them as such.
+Against the linear rule with $\alpha$ re-tuned for the worst case, only budget
+5 survives correction ($+0.094$, $p = 0.022$); at budget 9 the re-tuned linear
+rule is in fact slightly ahead ($-0.018$, $p = 0.86$). And the fitted $f$ is
+neither smooth nor stable: the fifteen splits produce visibly different
+functions (Figure~\ref{fig:arc}b) that nonetheless reach similar held-out
+worst-case detection. The combining rule is, in other words, unidentified in
+the same sense that this paper has argued the comparison between rules is
+unidentified. Many responses to disagreement are equally robust, and the
+evidence picks out the objective rather than the function. For a practitioner
+the operational reading is therefore the weaker and cheaper one: at the
+budgets short of inversion, re-tuning $\alpha$ against the worst allocation
+captures most of what is available, and beyond the inversion the learned rule
+is worth its extra parameters because every fixed rule has collapsed.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_arc.png}
+ \caption{(a) Held-out worst-case detection against attacker budget; bars are
+ two standard errors over fifteen splits. The deployed rule falls to zero
+ between budgets 5 and 7, which is the inversion of
+ Section~\ref{sec:sweep} seen from the robustness side. (b) The fitted
+ response $f(d)$: each split faint, the mean bold, with the mean and
+ max-suspicion rules as dashed references. The spread between splits is the
+ point.}
+ \label{fig:arc}
+\end{figure}
+
+\FloatBarrier
 \subsection{An adaptive attacker against a blind one}\label{sec:adaptive-blind}
 
 Every robustness number above assumes an attacker who knows the detector. An
@@ -2208,6 +2329,20 @@ performance claim we cannot defend.
 Every number below is recomputed from the released tables. We have not removed a
 clause because it is unflattering; a reviewer who finds such a clause first
 trusts the rest of the paper less.
+
+\paragraph{The learned combining rule is itself unidentified} The rule of
+Section~\ref{sec:arc} earns its place only past the inversion. At budgets 3
+and 5 it does not separate from the best of the four published rules, and
+against a linear rule whose $\alpha$ is re-tuned for the worst case it
+separates at one budget of four and is slightly behind at another. The fitted
+$f$ is not smooth and not stable: fifteen splits of the attacked pages produce
+visibly different functions that reach similar held-out worst-case detection,
+so the evidence identifies the objective and not the response. We have not
+regularised $f$ towards a smooth or monotone family, which would likely
+improve both its stability and its transfer at the largest budget, and we do
+not claim the particular shapes in Figure~\ref{fig:arc}b mean anything. The
+comparison also rests on 150 attacked pages split in half, which is the
+smallest evidence base behind any number in this paper.
 
 \paragraph{A trained combiner beats the fixed rules at one operating point}
 Section~\ref{sec:learnedcombiner} compared two learned combiners with the four
