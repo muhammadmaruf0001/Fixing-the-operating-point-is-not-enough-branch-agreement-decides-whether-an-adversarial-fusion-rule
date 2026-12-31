@@ -9524,7 +9524,7 @@ def arc_worst_at_budget(scorer, packed, cost, budget, clean_detect=ARC_CLEAN_DET
 
 
 def arc_fit(packed, cost, budget, seed=0, knots=ARC_KNOTS, maxiter=45,
-            clean_detect=ARC_CLEAN_DETECT):
+            clean_detect=ARC_CLEAN_DETECT, alpha_seed=0.60):
     """Fit f for worst-case detection at this budget.
 
     Worst-case detection is a step function of the parameters, so there is no
@@ -9538,10 +9538,35 @@ def arc_fit(packed, cost, budget, seed=0, knots=ARC_KNOTS, maxiter=45,
                                 packed, cost, budget, clean_detect)
         return 1.0 if not np.isfinite(v) else -v
 
-    r = differential_evolution(neg, [(-1.0, 1.0)] * len(_arc_free(knots)),
-                               seed=seed, maxiter=maxiter, popsize=18,
-                               tol=1e-8, polish=False, init='sobol')
-    return np.asarray(r.x, dtype=float), float(-r.fun)
+    # The four fixed rules are members of this family, so the search is seeded
+    # with them. Worst-case detection is a step function and a blind search can
+    # land below a nested special case, which is not a weaker optimum but a
+    # failed search: observed at one budget before this seeding was added.
+    # Starting from the four guarantees the fitted rule is at least as good as
+    # the best of them ON TRAINING DATA, and removes that failure mode.
+    free = _arc_free(knots)
+    kn = np.asarray([knots[i] for i in free], dtype=float)
+    seeds_f = [np.zeros_like(kn),                      # mean
+               (alpha_seed - 0.5) * kn,                # linear at the deployed alpha
+               0.5 * np.abs(kn),                       # max-suspicion
+               (kn ** 2) / 4.0]                        # noisy-OR's response in d
+    lo, hi = -1.0, 1.0
+    pop = 18 * len(free)
+    rs = np.random.default_rng(seed)
+    init = np.clip(np.vstack(seeds_f + [rs.uniform(lo, hi, size=(pop - len(seeds_f),
+                                                                 len(free)))]), lo, hi)
+    r = differential_evolution(neg, [(lo, hi)] * len(free),
+                               seed=seed, maxiter=maxiter,
+                               tol=1e-8, polish=False, init=init)
+    theta = np.asarray(r.x, dtype=float)
+    best = float(-r.fun)
+    # Guard: never return a rule worse on training data than a seeded special case.
+    for cand in seeds_f:
+        v = arc_worst_at_budget(lambda u, h, _c=cand: arc_score(u, h, _c, knots),
+                                packed, cost, budget, clean_detect)
+        if np.isfinite(v) and v > best:
+            theta, best = np.asarray(cand, dtype=float), float(v)
+    return theta, best
 
 
 def arc_fit_alpha_worstcase(packed, cost, budget, grid=101,
@@ -9582,7 +9607,8 @@ def arc_evaluation(attack_scores, alpha, budgets=None, seeds=None,
             Ptr, Ctr = arc_pack(df, order[:half])
             Pte, Cte = arc_pack(df, order[half:])
             theta, w_tr = arc_fit(Ptr, Ctr, budget, seed=seed, knots=knots,
-                                  maxiter=45, clean_detect=clean_detect)
+                                  maxiter=45, clean_detect=clean_detect,
+                                  alpha_seed=alpha)
             a_wc, _ = arc_fit_alpha_worstcase(Ptr, Ctr, budget, clean_detect=clean_detect)
             rec = {'budget': int(budget), 'seed': int(seed),
                    'n_train': half, 'n_test': len(order) - half,

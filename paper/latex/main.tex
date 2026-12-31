@@ -110,7 +110,7 @@ yields no decisive cell, as its clean rule spread, $11.4$ times smaller,
 predicts. Finally, the decomposition is constructive, not only diagnostic: the
 four rules are four points in the family $m + f(d)$, and fitting $f$ for
 worst-case detection over allocations raises held-out worst-case detection by
-$0.201$ and $0.428$ over the best of the four at the budgets where their
+$0.162$ and $0.382$ over the best of the four at the budgets where their
 ordering inverts, where the deployed rule detects nothing at all.
 \end{abstract}
 
@@ -401,10 +401,10 @@ inside it.} Proposition~\ref{prop:collapse} writes every rule here as
 $m + f(d)$, so the four are four choices of $f$, made by convention and never
 against an attacker. Fitting $f$ for worst-case detection over the adversary's
 budget allocations raises held-out worst-case detection over the best of the
-four by $0.201$ at the budget where their ordering inverts and by $0.428$ one
+four by $0.162$ at the budget where their ordering inverts and by $0.382$ one
 step beyond it, where the deployed rule detects nothing at all
-(Section~\ref{sec:arc}, Holm-corrected $p = 1.6\times10^{-5}$ and
-$4.5\times10^{-7}$). The four rules are nested inside the learned family, so
+(Section~\ref{sec:arc}, Holm-corrected $p = 1.1\times10^{-3}$ and
+$1.6\times10^{-7}$). The four rules are nested inside the learned family, so
 the comparison is like for like, and Proposition~\ref{prop:collapse} continues
 to hold for the learned rule: at $d = 0$ it reduces to $m$ as the fixed four
 do. At the two lowest budgets it does not separate from the best fixed rule,
@@ -1952,7 +1952,7 @@ win over it is conservative.
   \cmidrule(l){2-5}
   combiner & 3 & 5 & 7 & 9 \\
   \midrule
-  learned $f$            & \textbf{0.834} & \textbf{0.775} & \textbf{0.767} & 0.668 \\
+  learned $f$            & \textbf{0.851} & \textbf{0.776} & \textbf{0.728} & 0.623 \\
   linear, $\alpha$ re-tuned & 0.745 & 0.681 & 0.627 & \textbf{0.686} \\
   best fixed (oracle)    & 0.823 & 0.748 & 0.566 & 0.241 \\
   linear, deployed $\alpha$ & 0.820 & 0.739 & 0.000 & 0.000 \\
@@ -1963,28 +1963,51 @@ win over it is conservative.
  \end{tabular}
 \end{table}
 
-Five of twelve paired comparisons survive Holm correction. Against the best of
-the four published rules the learned $f$ gains $+0.201$ at budget 7
-($p = 1.6\times10^{-5}$) and $+0.428$ at budget 9 ($p = 4.5\times10^{-7}$);
-against the deployed rule, which detects nothing at either, it gains $+0.767$
-and $+0.668$. At budgets 3 and 5 it does not separate from the best fixed rule
-($+0.011$, $p = 0.86$; $+0.027$, $p = 0.77$), which is what one would expect
+Six of twelve paired comparisons survive Holm correction. Against the best of
+the four published rules the learned $f$ gains $+0.162$ at budget 7
+($p = 1.1\times10^{-3}$) and $+0.382$ at budget 9 ($p = 1.6\times10^{-7}$);
+against the deployed rule, which detects nothing at either, it gains $+0.728$
+and $+0.623$. At budgets 3 and 5 it does not separate from the best fixed rule
+($+0.028$, $p = 0.12$; $+0.028$, $p = 0.18$), which is what one would expect
 where the rules have not yet diverged.
 
-Two results here cut against the learned rule and we report them as such.
-Against the linear rule with $\alpha$ re-tuned for the worst case, only budget
-5 survives correction ($+0.094$, $p = 0.022$); at budget 9 the re-tuned linear
-rule is in fact slightly ahead ($-0.018$, $p = 0.86$). And the fitted $f$ is
-neither smooth nor stable: the fifteen splits produce visibly different
-functions (Figure~\ref{fig:arc}b) that nonetheless reach similar held-out
-worst-case detection. The combining rule is, in other words, unidentified in
-the same sense that this paper has argued the comparison between rules is
-unidentified. Many responses to disagreement are equally robust, and the
-evidence picks out the objective rather than the function. For a practitioner
-the operational reading is therefore the weaker and cheaper one: at the
-budgets short of inversion, re-tuning $\alpha$ against the worst allocation
-captures most of what is available, and beyond the inversion the learned rule
-is worth its extra parameters because every fixed rule has collapsed.
+Is the extra flexibility earning its place, or merely fitting noise? The
+question has a clean test here, because the simple parameterisations are
+nested inside the spline: $f(d) = \beta d$ recovers the linear rule, $f(d) =
+c\lvert d\rvert$ a weighted max-suspicion, and $f(d) = ad + c\lvert d\rvert$
+the smallest family containing both. We fitted all of them under the same
+protocol. None reaches the spline at any budget; the best one- to
+three-parameter family trails it by $0.11$, $0.06$ and $0.13$ at budgets 3, 5
+and 7. The spline also beats them on the training half, so this is not the
+flexible model winning by memorising: the response that survives a worst-case
+attacker is genuinely non-monotone in $d$, and no weighted combination of the
+published forms can express it at any parameter value. That is a structural
+statement about the fixed-rule family, not a complaint about its tuning.
+
+At budget 9 the picture reverses and we report it as such. There the spline
+reaches $0.822$ on the training half and $0.623$ held out, while a
+one-parameter re-tuned linear rule reaches $0.686$ held out: the flexible
+model is overfitting at the budget where the attacked pages carry least
+signal. Against the re-tuned linear rule the spline separates at budgets 3 and
+5 ($+0.106$, $p = 0.031$; $+0.095$, $p = 0.013$), not at 7, and is behind at 9
+($-0.063$, $p = 0.16$).
+
+Two further cautions. The fitted $f$ is neither smooth nor stable across
+splits (Figure~\ref{fig:arc}b), and different search runs reach held-out
+values differing by as much as $0.04$ at the higher budgets, so the particular
+function is not identified even where its worth is. Many responses to
+disagreement are equally robust, and the evidence picks out the objective
+rather than the function --- the combining rule is unidentified in the same
+sense in which this paper has argued the comparison between rules is
+unidentified. The search is seeded with the four fixed rules and guarded so
+that it can never return a rule worse than the best of them on the data it was
+fitted on; without that seeding we observed it landing below a nested special
+case, which is a failed search rather than a weaker optimum. For a
+practitioner the operational reading is the conservative one: short of the
+inversion, re-tuning $\alpha$ against the worst allocation captures much of
+what is available at one parameter; across the inversion the learned rule is
+worth its parameters because every fixed rule has collapsed; and one step
+beyond it, the one-parameter rule is the safer choice again.
 
 \begin{figure}[htbp]
  \centering
@@ -2331,18 +2354,21 @@ clause because it is unflattering; a reviewer who finds such a clause first
 trusts the rest of the paper less.
 
 \paragraph{The learned combining rule is itself unidentified} The rule of
-Section~\ref{sec:arc} earns its place only past the inversion. At budgets 3
-and 5 it does not separate from the best of the four published rules, and
-against a linear rule whose $\alpha$ is re-tuned for the worst case it
-separates at one budget of four and is slightly behind at another. The fitted
-$f$ is not smooth and not stable: fifteen splits of the attacked pages produce
-visibly different functions that reach similar held-out worst-case detection,
-so the evidence identifies the objective and not the response. We have not
-regularised $f$ towards a smooth or monotone family, which would likely
-improve both its stability and its transfer at the largest budget, and we do
-not claim the particular shapes in Figure~\ref{fig:arc}b mean anything. The
-comparison also rests on 150 attacked pages split in half, which is the
-smallest evidence base behind any number in this paper.
+Section~\ref{sec:arc} separates from the best of the four published rules only
+past the inversion, at budgets 7 and 9; at 3 and 5 it does not. Against a
+one-parameter linear rule re-tuned for the worst case it separates at budgets
+3 and 5, not at 7, and is behind at 9, where it reaches $0.822$ on the
+training half against $0.623$ held out and is plainly overfitting. The fitted
+$f$ is not smooth and not stable: fifteen splits produce visibly different
+functions reaching similar held-out detection, and two search runs under
+different initialisations differ by as much as $0.04$ held out at the higher
+budgets. The evidence therefore identifies the objective and the need for a
+non-monotone response, but not the response itself, and we do not claim the
+particular shapes in Figure~\ref{fig:arc}b mean anything. We have not
+regularised $f$ towards a smooth family, which would likely improve its
+stability and its transfer at budget 9. The whole comparison rests on 150
+attacked pages split in half, which is the smallest evidence base behind any
+number in this paper, and it is the first thing a replication should enlarge.
 
 \paragraph{A trained combiner beats the fixed rules at one operating point}
 Section~\ref{sec:learnedcombiner} compared two learned combiners with the four
