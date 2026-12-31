@@ -665,6 +665,22 @@ computed in probability space on each branch decompose the fused probability
 exactly. We verify this numerically in Section~\ref{sec:xai} rather than
 asserting it.
 
+\subsection{Why the fusion step is not learned}\label{sec:notlearned}
+The four rules carry a single free parameter between them, and a natural
+objection is that a combiner trained on the two branch scores would do better.
+We have two reasons for keeping the rules fixed and one measurement.
+
+The reasons are that these four are what the fusion literature already uses, so
+a result about them transfers to published work in a way that a result about
+our own trained combiner would not; and that the separability argument of
+Section~\ref{sec:separability} requires closed forms, because the decomposition
+into an agreement and a disagreement term cannot be written for a combiner
+without one. A trained fusion stage would also be an eighth learned component,
+which we have deliberately excluded.
+
+The measurement is reported in Section~\ref{sec:learnedcombiner}, because the
+objection deserves a number rather than an argument.
+
 %% ===================================================================
 \section{Threat model}\label{sec:threat}
 %% ===================================================================
@@ -954,6 +970,60 @@ hand-crafted detector retains a clear advantage: ROC-AUC 0.9897 against 0.9481,
 DeLong $p = 7.6\times10^{-28}$, with 260 rows where fusion is correct and the
 learned representation wrong against 55 the other way (McNemar
 $p = 1.4\times10^{-30}$).
+
+\subsection{Would a learned combiner have been better?}\label{sec:learnedcombiner}
+
+Section~\ref{sec:notlearned} gave reasons for keeping the four rules fixed.
+Reasons are not evidence, so we measured it. Two learned combiners were fitted
+on the same two branch scores the fixed rules see: a logistic regression, and a
+gradient-boosted tree ensemble of 100 trees. Neither is a primary classifier
+family and no claim in this paper rests on either; they sit beside the
+character-$n$-gram baseline above as reference points.
+
+The protocol decides the answer, so we state it first. A combiner fitted on the
+validation scores and then thresholded on its own in-sample predictions is
+compared against fixed rules that are out of sample on that same split, and the
+comparison then measures the difference between an in-sample score and an
+out-of-sample one rather than between combiners. We therefore cut validation in
+half, stratified: the learned combiners are fitted on half A and nothing else
+is; every combiner, fixed and learned, is calibrated to its operating point on
+half B, which none was fitted on; the test split is used once, for all of them.
+Ten half-splits are drawn. Each learned combiner is compared with the deployed
+tuned-linear rule, paired across the same ten seeds, with Holm correction over
+all ten tests. Comparing the best learned combiner against the best fixed one
+would select two maxima out of noise and is biased upwards whatever the truth
+is.
+
+% CHECK BEFORE SUBMISSION: every number in this subsection comes from stage 21
+% (learned_combiner_baseline.csv and learned_combiner_tests.csv).
+One of the ten tests survives correction. At the 0.5\% false-positive rate at
+which a filter of this kind is deployed, neither learned combiner differs from
+the tuned linear rule: logistic regression by $-0.0019$ recall and gradient
+boosting by $-0.0127$, against split-to-split standard deviations of 0.0036 and
+0.0530. The logistic combiner is within 0.002 recall of the linear rule at every
+operating point we tested, which is what the algebra predicts: a logistic
+regression on two inputs ranks by a weighted sum of them passed through a
+monotone link, so it \emph{is} the linear rule with its weight fitted by
+maximum likelihood instead of by grid search. There is nothing in that
+hypothesis class for it to find.
+
+The surviving test is gradient boosting at a 2\% false-positive rate, where it
+beats the deployed rule by $+0.0413$ recall (Holm $p = 6.0\times10^{-5}$) and
+beats each of the other three fixed rules as well. We report it as a limitation
+of the fixed-rule set rather than removing it; Section~\ref{sec:limitations}
+returns to it. It does not disturb the results of this paper, which are about
+how four published rules order against each other under attack and not about
+which combiner detects best, but a reader building a detector at a loose
+operating point should know that a trained combiner is worth the two parameters
+it costs there.
+
+One number from this experiment is worth more than the comparison it came from.
+Run under the naive protocol instead, with the gradient-boosted combiner
+thresholded on its own in-sample validation scores, the same measurement
+reports $0.8901$ recall at 0.5\% false positives against the $0.7282$ it
+actually delivers: an overstatement of $+0.162$ recall, larger than the entire
+spread between the four fixed rules at that operating point. We report both
+figures, because the inflated one is the reason the clean one is credible.
 
 \FloatBarrier
 \subsection{Robustness: what non-adaptive evaluation hides}\label{sec:adaptive}
@@ -2138,6 +2208,21 @@ performance claim we cannot defend.
 Every number below is recomputed from the released tables. We have not removed a
 clause because it is unflattering; a reviewer who finds such a clause first
 trusts the rest of the paper less.
+
+\paragraph{A trained combiner beats the fixed rules at one operating point}
+Section~\ref{sec:learnedcombiner} compared two learned combiners with the four
+fixed rules over ten stratified half-splits. At the 0.5\% false-positive rate
+at which these detectors are deployed, neither differs from the tuned linear
+rule. At a 2\% false-positive rate a gradient-boosted combiner beats it, and
+every other fixed rule, by $+0.0413$ recall, and that comparison survives Holm
+correction over all ten tests ($p = 6.0\times10^{-5}$). Our fixed-rule set is
+therefore not the best available combiner everywhere, and a detector built at a
+loose operating point would give up real recall by using it. This does not bear
+on the results of this paper, which concern how four published rules order
+against each other under attack rather than which combiner detects best, and
+the separability argument of Section~\ref{sec:separability} needs closed forms
+that a trained combiner does not have. We state it because it is true and
+because we looked for it.
 
 \paragraph{Scope of the evidence} Both corpora consist of archived HTML captured
 at collection time. The detector is evaluated on stored pages, not live ones,

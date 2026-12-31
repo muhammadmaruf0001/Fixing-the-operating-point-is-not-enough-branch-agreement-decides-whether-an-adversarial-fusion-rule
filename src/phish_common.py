@@ -66,7 +66,7 @@ N_JOBS = -1
 # Version of this library. Every notebook checks it against the version it was built
 # for and stops with a readable message when the two differ. Without this check a stale
 # phish_common.py on Drive surfaces as an obscure AttributeError deep in a later cell.
-LIB_VERSION = 44
+LIB_VERSION = 45
 
 PROJECT_DIR = DATA_DIR = STATE_DIR = RESULTS_DIR = WORK_DIR = SCRATCH_DIR = None
 MAPPING_PATH = HTML_ZIP_PATH = None
@@ -150,6 +150,7 @@ STAGE_NAMES = {
     18: 'Second-corpus replication on PhreshPhish',
     19: 'Effect size behind the instability index',
     20: 'Separability: when a fusion comparison can say anything',
+    21: 'Learned-combiner baseline: would learning the fusion have been better?',
 }
 
 def _stage_path(stage):
@@ -4726,6 +4727,12 @@ EXPECTED_OUTPUTS = {
          ('separability_prediction.csv', 'clean disagreement against decisive cells', False),
          ('allocation_sign_test.csv', 'sign of the asymmetry against the winner', False),
          ('fig_separability.png', 'separability figure', False)],
+    21: [('learned_combiner_baseline.csv', 'fixed against learned combiners, corpus 1', False),
+         ('learned_combiner_tests.csv', 'paired tests against the deployed rule', False),
+         ('learned_combiner_trials.csv', 'per-seed split-half trials, corpus 1', False),
+         ('p2_learned_combiner_baseline.csv', 'the same on corpus 2', False),
+         ('p2_learned_combiner_trials.csv', 'per-seed trials, corpus 2', False),
+         ('fig_learned_combiner.png', 'learned-combiner baseline figure', False)],
     19: [('winner_effect_size.csv', 'per-cell winner margin, corpus 1', False),
          ('p2_winner_effect_size.csv', 'per-cell winner margin, corpus 2', False),
          ('decisive_identifiability.csv', 'instability among decisive cells', False),
@@ -9032,5 +9039,347 @@ def _fig_separability():
 
 
 PAPER_FIGURE_JOBS.append(('separability of the rules', _fig_separability))
+_fns = [j[1] for j in PAPER_FIGURE_JOBS]
+assert len(_fns) == len(set(_fns)), 'a figure function is listed twice'
+
+
+# ---------------------------------------------------------------------------
+# Stage 21: would a learned combiner have been better?
+#
+# Every result in this work uses four fixed combining rules. A reviewer is
+# entitled to ask why the fusion step was not learned, and the honest answer
+# cannot be an argument: it has to be a measurement. This stage supplies it.
+#
+# Two learned combiners are fitted on the two branch scores and compared with
+# the four fixed rules:
+#
+#     logistic          w_u p_u + w_h p_h + b, through a sigmoid
+#     gradient boosting a small tree ensemble on the same two inputs
+#
+# NEITHER IS A PRIMARY CLASSIFIER FAMILY. The seven families of stage 4 are
+# unchanged and no result in the paper depends on anything here. These sit
+# beside the char-n-gram and learned-representation baselines of stages 8 and
+# 10: reference points that bound a claim, reported whichever way they come
+# out. assert_seven_families() below is the guard that keeps that true.
+#
+# The protocol is the whole point of this stage. A learned combiner fitted on
+# the validation scores and then thresholded on its own in-sample predictions
+# looks far better than it is, because its in-sample scores are more separable
+# than anything it will produce out of sample, while the fixed rules are
+# out-of-sample on that same split by construction. The comparison is then not
+# between combiners but between an in-sample and an out-of-sample score, and
+# it flatters the learned side by a wide margin.
+#
+# So validation is cut in half, stratified:
+#
+#     half A    the learned combiners are fitted here, and nothing else is
+#     half B    every combiner, fixed and learned, is calibrated to its
+#               operating point here; none was fitted on it
+#     test      untouched, used once, for all of them
+#
+# Both numbers are reported. leaky_recall is what the naive protocol gives,
+# clean_recall is what the split-half protocol gives, and the gap between them
+# is the size of the trap. Hiding the leaky number would make this stage less
+# useful, not more honest: it is the reason the clean number is believable.
+#
+# The split is repeated over several seeds, because one half-split of about a
+# thousand rows is a small thing to rest a negative result on. Means and
+# standard deviations across seeds are what the tables carry.
+# ---------------------------------------------------------------------------
+
+LEARNED_COMBINER_SEEDS = tuple(range(10))
+LEARNED_COMBINER_FPRS = (0.005, 0.01, 0.02, 0.05, 0.10)
+
+
+def assert_seven_families():
+    """The learned combiners of this stage are baselines, not an eighth family.
+
+    Called by the stage-21 tables and by the stage-11 ledger. It fails loudly
+    if the primary family list has grown, which is the failure mode the
+    protocol is meant to make impossible to reach quietly.
+    """
+    fams = list(PRIMARY_FAMILIES)
+    if len(fams) != 7:
+        raise AssertionError(
+            f'stage 21 found {len(fams)} primary classifier families, not 7: {fams}. '
+            'The learned combiners of this stage are baselines and must never be '
+            'promoted into the primary set.')
+    return fams
+
+
+def _learned_specs():
+    """The learned combiners, built fresh per fit so no state leaks across seeds."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.ensemble import GradientBoostingClassifier
+    return {
+        'learned logistic': lambda seed: LogisticRegression(max_iter=2000),
+        'learned gradient boosting': lambda seed: GradientBoostingClassifier(
+            random_state=seed, n_estimators=100, max_depth=3),
+    }
+
+
+def _pos(y):
+    return (np.asarray(y) != LEGIT_LABEL).astype(int)
+
+
+def _recall_at_threshold(y, p, thr):
+    pos = np.asarray(p)[np.asarray(y) != LEGIT_LABEL]
+    if not len(pos):
+        return float('nan')
+    return float(np.mean(pos >= thr))
+
+
+def learned_combiner_trial(y_val, pu_val, ph_val, y_test, pu_test, ph_test,
+                           alpha, seed, fprs=None):
+    """One split-half trial: every combiner's clean recall, and the leaky one.
+
+    Returns a long frame, one row per combiner per false-positive rate.
+    """
+    from sklearn.model_selection import train_test_split
+    fprs = tuple(fprs or LEARNED_COMBINER_FPRS)
+    y_val = np.asarray(y_val)
+    pu_val = np.asarray(pu_val, dtype=float)
+    ph_val = np.asarray(ph_val, dtype=float)
+    yb = _pos(y_val)
+    if yb.sum() < 20 or (len(yb) - yb.sum()) < 20:
+        raise ValueError('validation split too small or too one-sided to halve')
+
+    iA, iB = train_test_split(np.arange(len(y_val)), test_size=0.5,
+                              random_state=seed, stratify=yb)
+    XA = np.column_stack([pu_val[iA], ph_val[iA]])
+    XB = np.column_stack([pu_val[iB], ph_val[iB]])
+    Xt = np.column_stack([np.asarray(pu_test, dtype=float),
+                          np.asarray(ph_test, dtype=float)])
+    Xv = np.column_stack([pu_val, ph_val])
+    yA, yB = y_val[iA], y_val[iB]
+
+    # calB: scores on the calibration half, which nothing was fitted on.
+    # test : scores on the untouched test split.
+    # leakB: scores used by the naive protocol to set the threshold. For a
+    #        fixed rule that is the same out-of-sample score, so its leaky and
+    #        clean numbers agree; for a learned one it is in-sample.
+    scored = {}
+    for name, fn in combiner_set(alpha).items():
+        s_cal = fn(pu_val[iB], ph_val[iB])
+        scored[name] = {'calB': s_cal, 'test': fn(Xt[:, 0], Xt[:, 1]),
+                        'leakB': s_cal, 'leak_y': yB, 'learned': False}
+    for name, make in _learned_specs().items():
+        mdl = make(seed).fit(XA, yA)
+        full = make(seed).fit(Xv, y_val)      # the naive protocol's model
+        scored[name] = {'calB': mdl.predict_proba(XB)[:, 1],
+                        'test': mdl.predict_proba(Xt)[:, 1],
+                        'leakB': full.predict_proba(Xv)[:, 1],
+                        'leak_y': y_val,
+                        'leak_test': full.predict_proba(Xt)[:, 1],
+                        'learned': True}
+
+    rows = []
+    for name, d in scored.items():
+        pr = rank_metrics(y_test, d['test'])
+        leak_test = d.get('leak_test', d['test'])
+        for f in fprs:
+            thr = threshold_at_fpr(yB, d['calB'], f)
+            thr_leak = threshold_at_fpr(d['leak_y'], d['leakB'], f)
+            rows.append({
+                'seed': int(seed), 'combiner': name,
+                'learned': bool(d['learned']), 'fpr': float(f),
+                'clean_recall': _recall_at_threshold(y_test, d['test'], thr),
+                'leaky_recall': _recall_at_threshold(y_test, leak_test, thr_leak),
+                'pr_auc': float(pr['PR-AUC']), 'roc_auc': float(pr['ROC-AUC']),
+            })
+    out = pd.DataFrame(rows)
+    out['leakage_gap'] = out['leaky_recall'] - out['clean_recall']
+    return out
+
+
+def learned_combiner_baseline(name, y_val, pu_val, ph_val, y_test, pu_test,
+                              ph_test, alpha, seeds=None, fprs=None, save=True,
+                              path=None):
+    """The stage-21 comparison for one corpus, averaged over split seeds."""
+    assert_seven_families()
+    seeds = tuple(seeds or LEARNED_COMBINER_SEEDS)
+    fprs = tuple(fprs or LEARNED_COMBINER_FPRS)
+    trials = []
+    for s in seeds:
+        trials.append(learned_combiner_trial(y_val, pu_val, ph_val, y_test,
+                                             pu_test, ph_test, alpha, s,
+                                             fprs=fprs))
+    raw = pd.concat(trials, ignore_index=True)
+    agg = (raw.groupby(['combiner', 'learned', 'fpr'])
+           .agg(clean_recall=('clean_recall', 'mean'),
+                clean_sd=('clean_recall', 'std'),
+                leaky_recall=('leaky_recall', 'mean'),
+                leakage_gap=('leakage_gap', 'mean'),
+                pr_auc=('pr_auc', 'mean'),
+                n_seeds=('seed', 'nunique'))
+           .reset_index()
+           .sort_values(['fpr', 'clean_recall'], ascending=[True, False]))
+    agg.attrs['corpus'] = name
+    agg.attrs['seeds'] = len(seeds)
+    if save:
+        pre = '' if name == 'corpus 1' else 'p2_'
+        save_csv(agg, path or (pre + 'learned_combiner_baseline.csv'))
+        save_csv(raw, (pre + 'learned_combiner_trials.csv'))
+    return agg, raw
+
+
+def learned_combiner_tests(raw, reference='linear (alpha tuned)', save=True,
+                           path='learned_combiner_tests.csv'):
+    """Each learned combiner against the deployed rule, paired across seeds.
+
+    The comparison is pre-specified and one-to-one. Taking the best learned
+    combiner against the best fixed one at each operating point would pick two
+    maxima out of noise and report the difference between them, which is biased
+    upwards whatever the truth is; the question that matters is narrower and
+    has no such bias: would learning the fusion have beaten the rule this work
+    actually deploys? Holm correction is applied across every operating point
+    and combiner together, because the whole family is being asked at once.
+    """
+    from scipy import stats as _st
+    piv = raw.pivot_table(index=['seed', 'fpr'], columns='combiner',
+                          values='clean_recall')
+    if reference not in piv.columns:
+        raise KeyError(f'reference rule {reference!r} is not among the combiners')
+    learned = [c for c in piv.columns
+               if bool(raw.loc[raw['combiner'] == c, 'learned'].iloc[0])]
+    rows = []
+    for f, grp in piv.groupby(level='fpr'):
+        for c in learned:
+            d = (grp[c] - grp[reference]).to_numpy(dtype=float)
+            t, p = _st.ttest_1samp(d, 0.0)
+            rows.append({'fpr': float(f), 'combiner': c, 'reference': reference,
+                         'n_seeds': int(len(d)), 'mean_gap': float(d.mean()),
+                         'sd_gap': float(d.std(ddof=1)), 't': float(t),
+                         'p_raw': float(p)})
+    out = pd.DataFrame(rows).sort_values('p_raw').reset_index(drop=True)
+    m = len(out)
+    out['p_holm'] = np.minimum(
+        np.maximum.accumulate((m - np.arange(m)) * out['p_raw'].to_numpy()), 1.0)
+    out['significant'] = out['p_holm'] < 0.05
+    out = out.sort_values(['fpr', 'combiner']).reset_index(drop=True)
+    out.attrs['n_tests'] = m
+    out.attrs['n_significant'] = int(out['significant'].sum())
+    if save:
+        save_csv(out, path)
+    return out
+
+
+def learned_combiner_verdict(agg, name, tests=None, deploy_fpr=0.005,
+                             reference='linear (alpha tuned)'):
+    """What the comparison says, stated whichever way it came out."""
+    lines = [f'{name}:']
+    at = agg[np.isclose(agg['fpr'], deploy_fpr)]
+    if not len(at):
+        return f'{name}: no rows at fpr = {deploy_fpr}'
+    ref = at[at['combiner'] == reference]
+    lines.append(f"  deployment operating point: {deploy_fpr*100:.1f}% FPR, "
+                 f"mean of {int(at['n_seeds'].iloc[0])} split seeds")
+    if len(ref):
+        r0 = ref.iloc[0]
+        lines.append(f"  deployed rule   : {reference:26s} recall "
+                     f"{r0['clean_recall']:.4f} (sd {r0['clean_sd']:.4f})")
+    for _, r in at[at['learned']].iterrows():
+        lines.append(f"  {r['combiner']:26s} recall {r['clean_recall']:.4f} "
+                     f"(sd {r['clean_sd']:.4f})")
+    gap = float(at[at['learned']]['leakage_gap'].max())
+    lines.append(f"  largest leakage gap at this point: {gap:+.4f} recall "
+                 f"(what the naive protocol would have claimed)")
+    if tests is None or not len(tests):
+        lines.append('  no paired tests supplied, so no verdict')
+        return '\n'.join(lines)
+    sig = tests[tests['significant']]
+    dep = tests[np.isclose(tests['fpr'], deploy_fpr)]
+    lines.append(f"  paired tests against {reference}: "
+                 f"{len(sig)} of {len(tests)} survive Holm correction")
+    if not len(dep[dep['significant']]):
+        lines.append('  VERDICT at the deployment point: no learned combiner differs '
+                     'from the deployed rule. Learning the fusion step buys no '
+                     'detection where a phishing filter is actually run.')
+    else:
+        for _, r in dep[dep['significant']].iterrows():
+            lines.append(f"  VERDICT at the deployment point: {r['combiner']} differs "
+                         f"by {r['mean_gap']:+.4f} (Holm p = {r['p_holm']:.4g}). "
+                         'The paper must report this.')
+    other = sig[~np.isclose(sig['fpr'], deploy_fpr)]
+    if len(other):
+        lines.append('  elsewhere, and this belongs in the Limitations section:')
+        for _, r in other.iterrows():
+            lines.append(f"    at {r['fpr']*100:.1f}% FPR, {r['combiner']} beats the "
+                         f"deployed rule by {r['mean_gap']:+.4f} "
+                         f"(Holm p = {r['p_holm']:.4g})")
+    else:
+        lines.append('  no learned combiner differs at any other operating point either')
+    return '\n'.join(lines)
+
+
+def _fig_learned_combiner():
+    """Figure: fixed against learned, and the size of the leakage trap."""
+    a1 = _mm_load('learned_combiner_baseline.csv')
+    a2 = _mm_load('p2_learned_combiner_baseline.csv')
+    if a1 is None:
+        return None
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+
+    ts = _mm_load('learned_combiner_tests.csv')
+    ax = axes[0]
+    if ts is not None and len(ts):
+        cols = {'learned logistic': '#1F6FD0',
+                'learned gradient boosting': '#D64545'}
+        for c, col in cols.items():
+            sub = ts[ts['combiner'] == c].sort_values('fpr')
+            if not len(sub):
+                continue
+            ax.errorbar(sub['fpr'] * 100, sub['mean_gap'],
+                        yerr=2 * sub['sd_gap'] / np.sqrt(sub['n_seeds']),
+                        fmt='o-', color=col, lw=1.6, ms=5, capsize=3,
+                        label=c.replace('learned ', ''))
+            hit = sub[sub['significant']]
+            if len(hit):
+                ax.scatter(hit['fpr'] * 100, hit['mean_gap'], s=150,
+                           facecolors='none', edgecolors='#17543A', lw=1.8,
+                           zorder=5,
+                           label='differs after Holm correction')
+        ax.axhline(0, color='#444', lw=1)
+        ax.set_xscale('log')
+        _tk = sorted(ts['fpr'].unique() * 100)
+        ax.set_xticks(_tk)
+        ax.set_xticklabels([f'{t:g}' for t in _tk])
+        ax.minorticks_off()
+        ax.set_xlabel('false-positive rate (%)')
+        ax.set_ylabel('recall gained over the deployed rule')
+        ax.set_title('(a) One operating point separates them, and it is not\n'
+                     'the one a filter is deployed at', fontsize=10)
+        ax.legend(frameon=False, fontsize=8)
+    else:
+        ax.text(0.5, 0.5, 'no paired tests', ha='center', va='center')
+        ax.set_axis_off()
+
+    ax = axes[1]
+    sub = a1[a1['learned']].copy()
+    if len(sub):
+        width = 0.38
+        names = sorted(sub['combiner'].unique())
+        at = sub[np.isclose(sub['fpr'], 0.005)].set_index('combiner')
+        xs = np.arange(len(names))
+        ax.bar(xs - width / 2, [at.loc[n, 'leaky_recall'] for n in names],
+               width, color='#D64545', label='naive protocol (leaky)')
+        ax.bar(xs + width / 2, [at.loc[n, 'clean_recall'] for n in names],
+               width, color='#1F6FD0', label='split-half protocol (clean)')
+        best = a1[(~a1['learned']) & np.isclose(a1['fpr'], 0.005)]['clean_recall'].max()
+        ax.axhline(best, color='#17543A', ls=':', lw=1.4,
+                   label='best fixed rule')
+        ax.set_xticks(xs)
+        ax.set_xticklabels([n.replace('learned ', '') for n in names], fontsize=8)
+        ax.set_ylabel('recall at 0.5% FPR')
+        ax.set_title('(b) What the leakage was worth')
+        ax.legend(frameon=False, fontsize=8)
+    fig.tight_layout()
+    path = 'fig_learned_combiner.png'
+    save_fig(fig, path)
+    plt.close(fig)
+    return path
+
+
+PAPER_FIGURE_JOBS.append(('learned combiner baseline', _fig_learned_combiner))
 _fns = [j[1] for j in PAPER_FIGURE_JOBS]
 assert len(_fns) == len(set(_fns)), 'a figure function is listed twice'
