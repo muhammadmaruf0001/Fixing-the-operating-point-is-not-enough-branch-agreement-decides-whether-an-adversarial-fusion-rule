@@ -179,7 +179,12 @@ allocation of effort across modalities takes over.
  \textbf{(2)} The adversary edits both artefacts under a cost budget, choosing
  how much of that budget to spend on each branch, and either knows the deployed
  rule or attacks a surrogate. Feature counts, operator counts and rule
- definitions are those of the run reported in Section~\ref{sec:results}.}
+ definitions are those of the run reported in Section~\ref{sec:results}. All
+ four combining rules shown are \emph{fixed}: three have no parameters and the
+ linear rule has one. They are held fixed throughout the evaluation on
+ purpose, so that the result is about rules the fusion literature already uses.
+ Section~\ref{sec:arc} then learns a fifth rule inside the family that contains
+ these four, and measures what it is worth against them.}
  \label{fig:overview}
 \end{figure*}
 
