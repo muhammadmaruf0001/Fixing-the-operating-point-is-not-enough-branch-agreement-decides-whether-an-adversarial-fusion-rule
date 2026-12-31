@@ -66,7 +66,7 @@ N_JOBS = -1
 # Version of this library. Every notebook checks it against the version it was built
 # for and stops with a readable message when the two differ. Without this check a stale
 # phish_common.py on Drive surfaces as an obscure AttributeError deep in a later cell.
-LIB_VERSION = 46
+LIB_VERSION = 47
 
 PROJECT_DIR = DATA_DIR = STATE_DIR = RESULTS_DIR = WORK_DIR = SCRATCH_DIR = None
 MAPPING_PATH = HTML_ZIP_PATH = None
@@ -152,6 +152,7 @@ STAGE_NAMES = {
     20: 'Separability: when a fusion comparison can say anything',
     21: 'Learned-combiner baseline: would learning the fusion have been better?',
     22: 'The allocation-robust combiner, learned in Proposition 1 coordinates',
+    23: 'Instance-adaptive fusion weight, and where Proposition 1 allows it to help',
 }
 
 def _stage_path(stage):
@@ -4728,6 +4729,10 @@ EXPECTED_OUTPUTS = {
          ('separability_prediction.csv', 'clean disagreement against decisive cells', False),
          ('allocation_sign_test.csv', 'sign of the asymmetry against the winner', False),
          ('fig_separability.png', 'separability figure', False)],
+    23: [('adaptive_overall.csv', 'instance-adaptive alpha, overall', False),
+         ('adaptive_by_disagreement.csv', 'the same, split by branch disagreement', False),
+         ('adaptive_tests.csv', 'paired tests overall and per stratum', False),
+         ('fig_adaptive.png', 'instance-adaptive alpha figure', False)],
     22: [('arc_worst_case.csv', 'held-out worst case, learned against fixed', False),
          ('arc_learned_shape.csv', 'the f(d) the attacker forces', False),
          ('arc_tests.csv', 'paired tests against each comparator', False),
@@ -9761,5 +9766,294 @@ def _fig_arc():
 
 
 PAPER_FIGURE_JOBS.append(('allocation-robust combiner', _fig_arc))
+_fns = [j[1] for j in PAPER_FIGURE_JOBS]
+assert len(_fns) == len(set(_fns)), 'a figure function is listed twice'
+
+
+# ---------------------------------------------------------------------------
+# Stage 23: the combining rule itself learned, as a function of the page
+#
+# Stage 21 asked whether a combiner learned from the two branch scores beats
+# the fixed rules and measured that it does not, because on two inputs a
+# logistic regression IS the linear rule. Stage 22 learned the response to
+# disagreement and found it worth a great deal under attack. Neither touched
+# the thing a reader asks about first: the weight alpha itself, which in this
+# work and in the literature is one number for every page in the corpus.
+#
+# It need not be. How far the HTML branch should be trusted is a property of
+# the page: a document with no forms, no scripts and almost no links carries
+# little evidence either way, and weighting it at 1 - alpha = 0.40 on such a
+# page is a choice nobody made deliberately. So let the weight depend on the
+# page,
+#
+#     g(x) = alpha(x) p_u + (1 - alpha(x)) p_h,
+#     alpha(x) = sigmoid(w0 + w . z(x)),
+#
+# with z a handful of observable, cheap properties of the URL and document.
+#
+# This is a different object from stage 21's stacker, and the difference is
+# the whole point. A stacker sees only (p_u, p_h), so it is a function of the
+# two scores and cannot distinguish two pages that produce the same pair. The
+# gate here sees the page. It is also a different object from the four fixed
+# rules, none of which can express any dependence on the input at all.
+#
+# PROPOSITION 1 MAKES A PREDICTION ABOUT IT, AND THE PREDICTION IS THE RESULT.
+# Writing m = (pu + ph)/2 and d = pu - ph, the adaptive rule is
+#
+#     g = m + (alpha(x) - 1/2) d,
+#
+# so it departs from the mean only through d. Where the branches agree, d = 0
+# and every weighting whatsoever gives the same score: no gate, however well
+# fitted, can change a single decision there. Any gain must therefore sit
+# entirely on the pages where the branches disagree, and must be zero where
+# they do not. That is not a hope about the method, it is a consequence of the
+# decomposition, and it is falsifiable: a gain spread evenly across the
+# disagreement range would refute it.
+#
+# So the stratified table is the headline here and the overall number is not.
+# An overall average mixes a region where the theory forbids any effect with a
+# region where it permits one, and reports their mean, which is a quantity no
+# theory predicts.
+#
+# NOT AN EIGHTH CLASSIFIER FAMILY. The gate is a logistic function of a few
+# standardised features, fitted by direct search on recall at a fixed
+# false-positive rate: one weight per feature plus an intercept. The seven
+# families of stage 4 are untouched and assert_seven_families() guards it.
+# ---------------------------------------------------------------------------
+
+ADAPTIVE_GATE = ('n_inputs', 'n_scripts', 'n_links', 'url_len')
+ADAPTIVE_FPRS = (0.005, 0.01, 0.02, 0.05)
+ADAPTIVE_SEEDS = tuple(range(10))
+ADAPTIVE_FIT_FPR = 0.01
+
+
+def gate_matrix(ix, url_frame, html_frame, features=ADAPTIVE_GATE, stats=None):
+    """Standardised gate features for the given rows.
+
+    Counts are log1p-compressed before standardising, because a page with 300
+    links is not thirty times the evidence of one with 10. `stats` carries the
+    training mean and scale so that evaluation rows are never standardised
+    using their own statistics.
+    """
+    cols = []
+    for c in features:
+        src = html_frame if c in html_frame.columns else url_frame
+        if c not in src.columns:
+            raise KeyError(f'gate feature {c!r} is in neither frame')
+        v = pd.to_numeric(src.iloc[ix][c], errors='coerce').to_numpy(dtype=float)
+        cols.append(np.nan_to_num(np.log1p(np.clip(v, 0.0, None))))
+    Z = np.column_stack(cols)
+    if stats is None:
+        stats = (Z.mean(0), Z.std(0) + 1e-9)
+    return (Z - stats[0]) / stats[1], stats
+
+
+def adaptive_alpha(theta, Z):
+    """The per-page weight on the URL branch."""
+    theta = np.asarray(theta, dtype=float)
+    return 1.0 / (1.0 + np.exp(-(theta[0] + np.asarray(Z, dtype=float) @ theta[1:])))
+
+
+def adaptive_score(theta, Z, pu, ph):
+    a = adaptive_alpha(theta, Z)
+    return a * np.asarray(pu, dtype=float) + (1 - a) * np.asarray(ph, dtype=float)
+
+
+def fit_adaptive_gate(Z, y, pu, ph, fpr=ADAPTIVE_FIT_FPR, seed=0, maxiter=40):
+    """Fit the gate for recall at a fixed false-positive rate.
+
+    Recall at a calibrated threshold is a step function of the weights, so the
+    hard objective is searched directly rather than through a surrogate. The
+    fixed-alpha rule is seeded into the search, so the fitted gate can never
+    be worse than it on the data it was fitted on.
+    """
+    from scipy.optimize import differential_evolution
+
+    def neg(th):
+        s = adaptive_score(th, Z, pu, ph)
+        thr = threshold_at_fpr(y, s, fpr)
+        pos = s[np.asarray(y) != LEGIT_LABEL]
+        return -float((pos >= thr).mean()) if len(pos) else 1.0
+
+    ndim = 1 + Z.shape[1]
+    lo, hi = -4.0, 4.0
+    rs = np.random.default_rng(seed)
+    flat = np.zeros(ndim)                       # a constant alpha = 0.5
+    init = np.clip(np.vstack([flat,
+                              rs.uniform(lo, hi, size=(16 * ndim - 1, ndim))]), lo, hi)
+    r = differential_evolution(neg, [(lo, hi)] * ndim, seed=seed, maxiter=maxiter,
+                               tol=1e-8, polish=False, init=init)
+    return np.asarray(r.x, dtype=float), float(-r.fun)
+
+
+def adaptive_evaluation(y_val, pu_val, ph_val, Zv, y_test, pu_test, ph_test, Zt,
+                        alpha, fprs=None, seeds=None, fit_fpr=ADAPTIVE_FIT_FPR,
+                        save=True, prefix=''):
+    """Instance-adaptive alpha against the fixed rule, overall and by |d|.
+
+    The stratified frame is the one that tests Proposition 1's prediction; the
+    overall frame is reported beside it because leaving it out would look like
+    choosing the flattering cut.
+    """
+    assert_seven_families()
+    from sklearn.model_selection import train_test_split
+    fprs = tuple(fprs or ADAPTIVE_FPRS)
+    seeds = tuple(seeds or ADAPTIVE_SEEDS)
+    y_val = np.asarray(y_val); y_test = np.asarray(y_test)
+    pos_v = (y_val != LEGIT_LABEL).astype(int)
+    dT = np.abs(np.asarray(pu_test, dtype=float) - np.asarray(ph_test, dtype=float))
+    cut = np.quantile(dT, [1/3, 2/3])
+    strata = {'branches agree': dT <= cut[0],
+              'middle': (dT > cut[0]) & (dT <= cut[1]),
+              'branches disagree': dT > cut[1]}
+    pos_t = y_test != LEGIT_LABEL
+
+    def rec(y, s, thr):
+        p = np.asarray(s)[np.asarray(y) != LEGIT_LABEL]
+        return float((p >= thr).mean()) if len(p) else float('nan')
+
+    overall, strat = [], []
+    for seed in seeds:
+        iA, iB = train_test_split(np.arange(len(y_val)), test_size=0.5,
+                                  random_state=seed, stratify=pos_v)
+        th, _ = fit_adaptive_gate(Zv[iA], y_val[iA], pu_val[iA], ph_val[iA],
+                                  fpr=fit_fpr, seed=seed)
+        sB = adaptive_score(th, Zv[iB], pu_val[iB], ph_val[iB])
+        sT = adaptive_score(th, Zt, pu_test, ph_test)
+        fB = alpha * pu_val[iB] + (1 - alpha) * ph_val[iB]
+        fT = alpha * np.asarray(pu_test) + (1 - alpha) * np.asarray(ph_test)
+        for f in fprs:
+            tA = threshold_at_fpr(y_val[iB], sB, f)
+            tF = threshold_at_fpr(y_val[iB], fB, f)
+            overall.append({'seed': int(seed), 'fpr': float(f),
+                            'adaptive': rec(y_test, sT, tA),
+                            'fixed alpha': rec(y_test, fT, tF)})
+            if abs(f - fit_fpr) < 1e-12:
+                for nm, m in strata.items():
+                    k = pos_t & m
+                    if k.sum() < 5:
+                        continue
+                    strat.append({'seed': int(seed), 'fpr': float(f), 'stratum': nm,
+                                  'n': int(k.sum()),
+                                  'adaptive': float((sT[k] >= tA).mean()),
+                                  'fixed alpha': float((fT[k] >= tF).mean())})
+    OV = pd.DataFrame(overall); SR = pd.DataFrame(strat)
+    OV['gap'] = OV['adaptive'] - OV['fixed alpha']
+    SR['gap'] = SR['adaptive'] - SR['fixed alpha']
+    SR.attrs['cuts'] = tuple(float(c) for c in cut)
+    if save:
+        save_csv(OV, prefix + 'adaptive_overall.csv')
+        save_csv(SR, prefix + 'adaptive_by_disagreement.csv')
+    return OV, SR
+
+
+def adaptive_tests(OV, SR, save=True, prefix=''):
+    """Paired tests, overall and within each disagreement stratum."""
+    from scipy import stats as _st
+    rows = []
+    for key, frame, grp in (('overall', OV, 'fpr'), ('stratum', SR, 'stratum')):
+        for g_key, g in frame.groupby(grp, sort=False):
+            d = g['gap'].to_numpy(dtype=float)
+            if np.allclose(d.std(ddof=1), 0.0):
+                t, p = (0.0, 1.0)
+            else:
+                t, p = _st.ttest_1samp(d, 0.0)
+            rows.append({'kind': key, 'key': str(g_key), 'n_splits': int(len(d)),
+                         'mean_gap': float(d.mean()), 'sd_gap': float(d.std(ddof=1)),
+                         't': float(t), 'p_raw': float(p)})
+    out = pd.DataFrame(rows).sort_values('p_raw').reset_index(drop=True)
+    m = len(out)
+    out['p_holm'] = np.minimum(
+        np.maximum.accumulate((m - np.arange(m)) * out['p_raw'].to_numpy()), 1.0)
+    out['significant'] = out['p_holm'] < 0.05
+    if save:
+        save_csv(out, prefix + 'adaptive_tests.csv')
+    return out
+
+
+def adaptive_verdict(OV, SR, tests):
+    """What the gate bought, and whether Proposition 1's prediction held."""
+    lines = ['Instance-adaptive alpha against the fixed rule:']
+    for f, g in OV.groupby('fpr'):
+        lines.append(f"  overall at {f*100:4.1f}% FPR: adaptive {g['adaptive'].mean():.4f} "
+                     f"vs fixed {g['fixed alpha'].mean():.4f}  ({g['gap'].mean():+.4f})")
+    lines.append('  by branch disagreement, which is where the prediction lives:')
+    for nm, g in SR.groupby('stratum', sort=False):
+        t = tests[(tests['kind'] == 'stratum') & (tests['key'] == nm)]
+        p = float(t['p_holm'].iloc[0]) if len(t) else float('nan')
+        lines.append(f"    {nm:20s} n={int(g['n'].iloc[0]):4d}  "
+                     f"adaptive {g['adaptive'].mean():.4f}  fixed {g['fixed alpha'].mean():.4f}  "
+                     f"gap {g['gap'].mean():+.4f}  (Holm p = {p:.4g})")
+    agree = SR[SR['stratum'] == 'branches agree']['gap']
+    dis = SR[SR['stratum'] == 'branches disagree']['gap']
+    tdis = tests[(tests['kind'] == 'stratum') & (tests['key'] == 'branches disagree')]
+    dis_sig = bool(tdis['significant'].iloc[0]) if len(tdis) else False
+    # A direction is not a result. The shape of the effect can only be said to
+    # confirm the prediction once the effect itself survives correction;
+    # otherwise the right word is underpowered, not confirmed.
+    if len(agree) and len(dis):
+        shaped = dis.mean() > 0 and abs(agree.mean()) < abs(dis.mean()) / 3
+        if shaped and dis_sig:
+            lines.append('  PREDICTION HELD: the gain sits on the pages where the branches '
+                         'disagree, is near zero where they agree, and survives correction. '
+                         'A gain spread evenly across the disagreement range would have '
+                         'refuted the decomposition.')
+        elif shaped:
+            lines.append('  DIRECTION CONSISTENT, NOT CONFIRMED: the gain sits where '
+                         'Proposition 1 allows it and is near zero where it forbids it, but '
+                         'it does not survive correction for the tests run here, so this is '
+                         'an underpowered result and must not be reported as a confirmation.')
+        else:
+            lines.append('  PREDICTION FAILED: the gain is not concentrated on the '
+                         'disagreeing pages. Report this: it is evidence against the '
+                         'decomposition as a description of where fusion choices matter.')
+    harm = tests[tests['significant'] & (tests['mean_gap'] < 0)]
+    for _, r in harm.iterrows():
+        lines.append(f"  NET HARM, and it survives correction: at {r['key']} the adaptive "
+                     f"rule is {r['mean_gap']:+.4f} against the fixed one "
+                     f"(Holm p = {r['p_holm']:.4g}). Learning the weight per page costs "
+                     f"detection here.")
+    return '\n'.join(lines)
+
+
+def _fig_adaptive():
+    """Figure: where a learned weight can help, and where the theory forbids it."""
+    SR = _mm_load('adaptive_by_disagreement.csv')
+    OV = _mm_load('adaptive_overall.csv')
+    if SR is None:
+        return None
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    order = ['branches agree', 'middle', 'branches disagree']
+    ax = axes[0]
+    g = SR.groupby('stratum')
+    xs = np.arange(len(order)); w = 0.38
+    for off, col, c in ((-w/2, 'fixed alpha', '#1F6FD0'), (w/2, 'adaptive', '#D64545')):
+        m = [g.get_group(s)[col].mean() for s in order]
+        e = [2*g.get_group(s)[col].std(ddof=1)/np.sqrt(len(g.get_group(s))) for s in order]
+        ax.bar(xs+off, m, w, yerr=e, capsize=3, color=c,
+               label='fixed $\\alpha$' if col.startswith('fixed') else r'learned $\alpha(x)$')
+    ax.set_xticks(xs); ax.set_xticklabels(['agree\n(low $|d|$)', 'middle',
+                                           'disagree\n(high $|d|$)'], fontsize=8)
+    ax.set_ylabel('recall at the fitted operating point')
+    ax.set_title('(a) A learned weight helps only where the\nbranches disagree', fontsize=10)
+    ax.legend(frameon=False, fontsize=8)
+    ax = axes[1]
+    m = [g.get_group(s)['gap'].mean() for s in order]
+    e = [2*g.get_group(s)['gap'].std(ddof=1)/np.sqrt(len(g.get_group(s))) for s in order]
+    ax.bar(xs, m, 0.5, yerr=e, capsize=3,
+           color=['#9AA3AF', '#9AA3AF', '#D64545'])
+    ax.axhline(0, color='#444', lw=1)
+    ax.set_xticks(xs); ax.set_xticklabels(['agree', 'middle', 'disagree'], fontsize=8)
+    ax.set_ylabel(r'recall gained by learning $\alpha(x)$')
+    ax.set_title('(b) The shape the prediction requires, at a size\n'
+                 'this sample cannot resolve', fontsize=10)
+    fig.tight_layout()
+    path = 'fig_adaptive.png'
+    save_fig(fig, path)
+    plt.close(fig)
+    return path
+
+
+PAPER_FIGURE_JOBS.append(('instance-adaptive alpha', _fig_adaptive))
 _fns = [j[1] for j in PAPER_FIGURE_JOBS]
 assert len(_fns) == len(set(_fns)), 'a figure function is listed twice'

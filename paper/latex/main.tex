@@ -1041,6 +1041,39 @@ which combiner detects best, but a reader building a detector at a loose
 operating point should know that a trained combiner is worth the two parameters
 it costs there.
 
+A third route is worth reporting because it is the one a reader proposes
+first. The weight $\alpha$ is a single number for every page in the corpus,
+and it is natural to object that it should depend on the page: a document with
+no forms, no scripts and almost no links carries little evidence either way.
+We therefore fitted $\alpha(x) = \sigma(w_0 + w^\top z(x))$ over four cheap
+observable properties of the URL and document, under the same split-half
+protocol. This is the combining rule itself learned, and unlike the stacker it
+can distinguish two pages that produce the same score pair.
+
+% CHECK BEFORE SUBMISSION: numbers from stage 23 (adaptive_tests.csv).
+Proposition~\ref{prop:collapse} predicts where such a gate can act: the
+adaptive rule is $m + (\alpha(x) - \tfrac12)d$, so where the branches agree it
+changes no decision whatever the gate does, and any gain must sit on the
+disagreeing pages. Cutting the test rows into three equal groups by clean
+$\lvert d\rvert$, the measured gaps are $-0.014$ where the branches agree,
+$-0.070$ in the middle and $+0.084$ where they disagree: the shape the
+prediction requires. None of the three survives Holm correction across the
+seven tests of that stage (raw $p = 0.16$, $0.063$, $0.084$), so we report the
+result as underpowered rather than as a confirmation; at ten splits and a
+standard deviation of $0.137$ on the disagreeing stratum it could not have
+been otherwise. The one effect that does survive is a loss: at a 5\%
+false-positive rate the adaptive rule is $-0.037$ against the fixed one
+(Holm $p = 0.006$). Making the weight depend on the page does not pay here.
+
+Three routes to learning the clean fusion step --- a stacker on the two
+scores, a per-page weight, and the fixed rules re-fitted --- therefore yield
+no reliable gain, while learning the response to disagreement against a
+worst-case allocation (Section~\ref{sec:arc}) yields a large one. What is
+learnable in a two-branch fusion stage is not the clean decision but the
+robustness, and Proposition~\ref{prop:collapse} says why: on clean data the
+disagreement that distinguishes the rules is small, and the attacker is what
+makes it large.
+
 One number from this experiment is worth more than the comparison it came from.
 Run under the naive protocol instead, with the gradient-boosted combiner
 thresholded on its own in-sample validation scores, the same measurement

@@ -178,4 +178,21 @@ exactly the slice those features cannot serve.}
 
 
 
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\columnwidth]{fig_adaptive.png}
+ \caption{Instance-adaptive fusion weight. (a) Recall at the fitted operating
+ point for a learned $\alpha(x)$ against the fixed $\alpha$, with the test
+ rows cut into three equal groups by clean branch disagreement $\lvert
+ d\rvert$; bars are two standard errors over ten splits. (b) The difference.
+ Proposition~1 of the main paper forbids any effect in the left group, where
+ the branches agree and every weighting gives the same score, and there is
+ none. The gain in the right group has the shape the prediction requires but
+ does not survive correction across the seven tests of that stage, so it is
+ reported as underpowered rather than as a confirmation.}
+ \label{fig:adaptive}
+\end{figure}
+
+
 \end{document}
