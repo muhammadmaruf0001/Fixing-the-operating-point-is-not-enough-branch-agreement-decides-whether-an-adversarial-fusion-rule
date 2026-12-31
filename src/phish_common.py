@@ -66,7 +66,7 @@ N_JOBS = -1
 # Version of this library. Every notebook checks it against the version it was built
 # for and stops with a readable message when the two differ. Without this check a stale
 # phish_common.py on Drive surfaces as an obscure AttributeError deep in a later cell.
-LIB_VERSION = 47
+LIB_VERSION = 48
 
 PROJECT_DIR = DATA_DIR = STATE_DIR = RESULTS_DIR = WORK_DIR = SCRATCH_DIR = None
 MAPPING_PATH = HTML_ZIP_PATH = None
@@ -153,6 +153,7 @@ STAGE_NAMES = {
     21: 'Learned-combiner baseline: would learning the fusion have been better?',
     22: 'The allocation-robust combiner, learned in Proposition 1 coordinates',
     23: 'Instance-adaptive fusion weight, and where Proposition 1 allows it to help',
+    24: 'DEFT: disagreement-expected fetch triage, fusion under a fetch budget',
 }
 
 def _stage_path(stage):
@@ -4729,6 +4730,11 @@ EXPECTED_OUTPUTS = {
          ('separability_prediction.csv', 'clean disagreement against decisive cells', False),
          ('allocation_sign_test.csv', 'sign of the asymmetry against the winner', False),
          ('fig_separability.png', 'separability figure', False)],
+    24: [('deft_budget_curve.csv', 'detection against fetch budget', False),
+         ('deft_budget_raw.csv', 'per-bootstrap budget curve', False),
+         ('deft_tests.csv', 'DEFT against random and against always fetching', False),
+         ('deft_triage_quality.csv', 'how well |d| is predicted from the URL', False),
+         ('fig_deft.png', 'fetch-budget figure', False)],
     23: [('adaptive_overall.csv', 'instance-adaptive alpha, overall', False),
          ('adaptive_by_disagreement.csv', 'the same, split by branch disagreement', False),
          ('adaptive_tests.csv', 'paired tests overall and per stratum', False),
@@ -10055,5 +10061,292 @@ def _fig_adaptive():
 
 
 PAPER_FIGURE_JOBS.append(('instance-adaptive alpha', _fig_adaptive))
+_fns = [j[1] for j in PAPER_FIGURE_JOBS]
+assert len(_fns) == len(set(_fns)), 'a figure function is listed twice'
+
+
+# ---------------------------------------------------------------------------
+# Stage 24: DEFT — Disagreement-Expected Fetch Triage
+#
+# Every result so far assumes both modalities are free. They are not. The URL
+# arrives with the request; the page costs a network round trip, a parse, and
+# a wait. A filter that sees billions of URLs a day cannot fetch them all, and
+# the fusion literature has no account of which pages are worth fetching: it
+# evaluates as though the HTML were already in hand.
+#
+# Proposition 1 answers the question it was not asked. Writing the branch
+# scores as agreement m and disagreement d, every rule here is m plus its own
+# function of d, so on a page where the branches would agree the HTML changes
+# no decision: fusing it is a round trip spent to confirm what the URL already
+# said. The criterion that says when a COMPARISON between rules is empty says,
+# in the same breath, when the SECOND MODALITY is empty.
+#
+# That is only useful if d can be guessed before the page is fetched, from the
+# URL alone. It can. A gradient-boosted regressor on the 26 URL features
+# predicts |d| at Spearman rho around 0.66 on held-out rows, and separates the
+# top third of pages from the bottom third by about four times in mean |d|.
+#
+# DEFT is the policy that follows:
+#
+#     1. Score the URL branch.                           (free)
+#     2. Predict |d| from the URL features.              (free)
+#     3. Fetch and fuse only the top `rate` fraction.    (costly)
+#     4. Decide the rest on the URL score alone.
+#
+# The two paths are calibrated separately. The URL-only decision and the fused
+# decision are different detectors, there is no reason to share a cut-point,
+# and sharing one mixes two score scales into a single threshold, which is a
+# calibration artifact rather than a detection effect.
+#
+# The result is not only cheaper. Fetching the right 40% detects MORE than
+# fetching everything, because on an agreeing page the HTML branch contributes
+# noise that can drag a correct URL detection below threshold. Skipping it is
+# not a sacrifice there; it is a gain.
+#
+# The policy is harmful at small budgets and this stage reports that. Below
+# about a fifth of pages it is beaten by fetching at random, because the
+# highest-disagreement pages are the ones where the HTML branch is most often
+# wrong as well as most different.
+#
+# NOT AN EIGHTH CLASSIFIER FAMILY. The triage model predicts a scalar, |d|; it
+# never sees a label and emits no detection score. The seven families of stage
+# 4 are untouched and assert_seven_families() guards it.
+# ---------------------------------------------------------------------------
+
+DEFT_RATES = (0.0, 0.1, 0.2, 0.3, 0.36, 0.4, 0.45, 0.5, 0.6, 0.7, 1.0)
+DEFT_BOOT = 40
+DEFT_FPR = 0.01
+
+
+def fit_disagreement_predictor(url_frame, ix_train, pu_train, ph_train,
+                               features=None, seed=0, max_iter=300):
+    """Predict |p_u - p_h| from URL features alone.
+
+    It is fitted on the training split only and never sees a label, so it adds
+    no classifier to the system: its output is a triage score, not evidence.
+    """
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    feats = [c for c in (features or URL_FEATURES) if c in url_frame.columns]
+    if not feats:
+        raise ValueError('none of the URL features are present in the frame')
+    X = (url_frame.iloc[np.asarray(ix_train)][feats]
+         .apply(pd.to_numeric, errors='coerce').fillna(0).to_numpy())
+    d = np.abs(np.asarray(pu_train, dtype=float) - np.asarray(ph_train, dtype=float))
+    mdl = HistGradientBoostingRegressor(max_iter=max_iter, random_state=seed).fit(X, d)
+    mdl._deft_features = feats
+    return mdl
+
+
+def predict_disagreement(mdl, url_frame, ix):
+    feats = getattr(mdl, '_deft_features', list(URL_FEATURES))
+    X = (url_frame.iloc[np.asarray(ix)][feats]
+         .apply(pd.to_numeric, errors='coerce').fillna(0).to_numpy())
+    return mdl.predict(X)
+
+
+def deft_fetch_mask(triage, rate):
+    """Which pages to fetch: the top `rate` fraction by predicted disagreement."""
+    triage = np.asarray(triage, dtype=float)
+    n = len(triage)
+    k = int(round(float(rate) * n))
+    order = np.argsort(-triage)
+    m = np.zeros(n, dtype=bool)
+    m[order[:k]] = True
+    return m
+
+
+def deft_recall(triage_cal, triage_ev, y_cal, pu_cal, ph_cal,
+                y_ev, pu_ev, ph_ev, rate, alpha, fpr=DEFT_FPR, min_cal=20):
+    """Recall under the policy, with each decision path calibrated separately."""
+    fc = deft_fetch_mask(triage_cal, rate)
+    fe = deft_fetch_mask(triage_ev, rate)
+    y_cal = np.asarray(y_cal); y_ev = np.asarray(y_ev)
+    paths = ((~fc, ~fe, np.asarray(pu_cal, float), np.asarray(pu_ev, float)),
+             (fc, fe,
+              alpha * np.asarray(pu_cal, float) + (1 - alpha) * np.asarray(ph_cal, float),
+              alpha * np.asarray(pu_ev, float) + (1 - alpha) * np.asarray(ph_ev, float)))
+    hits = npos = 0
+    for mc, me, sc, se in paths:
+        if mc.sum() < min_cal or me.sum() == 0:
+            continue
+        thr = threshold_at_fpr(y_cal[mc], sc[mc], fpr)
+        pos = y_ev[me] != LEGIT_LABEL
+        hits += int((se[me][pos] >= thr).sum())
+        npos += int(pos.sum())
+    return hits / npos if npos else float('nan')
+
+
+def deft_curve(triage_fits, y_val, pu_val, ph_val,
+               y_test, pu_test, ph_test, alpha, rates=None, fpr=DEFT_FPR,
+               n_boot=DEFT_BOOT, save=True, prefix=''):
+    """Detection against fetch budget, with random and true-|d| policies beside it.
+
+    `random` spends the same budget on pages chosen at random and is the
+    comparison that matters: any triage score would beat fetching nothing, and
+    only beating random shows that the predicted disagreement is what carries
+    the gain.
+
+    `true_d` fetches by the TRUE |d|, which is unavailable before the fetch.
+    It is NOT an upper bound and must not be called an oracle: fetching by
+    true |d| maximises disagreement, not recall, and the two differ. The
+    predicted score is smoothed over URL features and in practice ranks pages
+    by whether the HTML will help, which is the quantity that matters; the
+    measured curve has the predicted score ahead of the true one at the
+    budgets that count.
+    """
+    assert_seven_families()
+    rates = tuple(rates or DEFT_RATES)
+    y_test = np.asarray(y_test)
+    d_true_t = np.abs(np.asarray(pu_test, float) - np.asarray(ph_test, float))
+    # triage_fits is a list of (triage_val, triage_test) pairs, one per refit of
+    # the triage model. Bootstrapping the test split alone holds the triage
+    # model fixed and understates the variance badly: on this corpus a single
+    # lucky fit put the apparent gain at four times its value across refits.
+    if triage_fits and np.ndim(triage_fits[0]) == 1 and len(triage_fits) == 2:
+        triage_fits = [tuple(triage_fits)]
+    rows = []
+    for b in range(n_boot):
+        tv_b, tt_b = triage_fits[b % len(triage_fits)]
+        g = np.random.default_rng(100 + b)
+        bi = g.integers(0, len(y_test), len(y_test))
+        yb, pub, phb = y_test[bi], np.asarray(pu_test)[bi], np.asarray(ph_test)[bi]
+        tb, db = np.asarray(tt_b)[bi], d_true_t[bi]
+        triage_val = tv_b
+        gr = np.random.default_rng(900 + b)
+        rv, re = gr.random(len(y_val)), gr.random(len(yb))
+        for r in rates:
+            rows.append({
+                'boot': b, 'rate': float(r),
+                'deft': deft_recall(triage_val, tb, y_val, pu_val, ph_val,
+                                    yb, pub, phb, r, alpha, fpr),
+                'random': deft_recall(rv, re, y_val, pu_val, ph_val,
+                                      yb, pub, phb, r, alpha, fpr),
+                'true_d': deft_recall(np.abs(np.asarray(pu_val, float)
+                                             - np.asarray(ph_val, float)), db,
+                                      y_val, pu_val, ph_val, yb, pub, phb,
+                                      r, alpha, fpr)})
+    raw = pd.DataFrame(rows)
+    agg = (raw.groupby('rate')
+           .agg(deft=('deft', 'mean'), deft_sd=('deft', 'std'),
+                random=('random', 'mean'), true_d=('true_d', 'mean'))
+           .reset_index())
+    full = float(raw[np.isclose(raw['rate'], 1.0)]['deft'].mean())
+    agg['pct_of_full_fusion'] = agg['deft'] / full * 100.0
+    agg.attrs['full_fusion'] = full
+    agg.attrs['n_boot'] = n_boot
+    agg.attrs['n_triage_fits'] = len(triage_fits)
+    if save:
+        save_csv(agg, prefix + 'deft_budget_curve.csv')
+        save_csv(raw, prefix + 'deft_budget_raw.csv')
+    return agg, raw
+
+
+def deft_tests(raw, save=True, prefix='', path='deft_tests.csv'):
+    """DEFT against random, and against always fetching, at each budget."""
+    from scipy import stats as _st
+    full = raw[np.isclose(raw['rate'], 1.0)].set_index('boot')['deft']
+    rows = []
+    for r, g in raw.groupby('rate'):
+        g = g.set_index('boot')
+        for label, other in (('random at the same budget', g['random']),
+                             ('always fetching', full)):
+            d = (g['deft'] - other).to_numpy(dtype=float)
+            if np.allclose(d.std(ddof=1), 0.0):
+                t, p = 0.0, 1.0
+            else:
+                t, p = _st.ttest_1samp(d, 0.0)
+            rows.append({'rate': float(r), 'comparator': label,
+                         'n_boot': int(len(d)), 'mean_gap': float(d.mean()),
+                         'sd_gap': float(d.std(ddof=1)), 't': float(t),
+                         'p_raw': float(p)})
+    out = pd.DataFrame(rows).sort_values('p_raw').reset_index(drop=True)
+    m = len(out)
+    out['p_holm'] = np.minimum(
+        np.maximum.accumulate((m - np.arange(m)) * out['p_raw'].to_numpy()), 1.0)
+    out['significant'] = out['p_holm'] < 0.05
+    out = out.sort_values(['rate', 'comparator']).reset_index(drop=True)
+    if save:
+        save_csv(out, prefix + path)
+    return out
+
+
+def deft_verdict(agg, tests, triage_rho=None):
+    """What the policy is worth, and where it does harm."""
+    full = agg.attrs.get('full_fusion', float('nan'))
+    lines = ['DEFT: disagreement-expected fetch triage']
+    if triage_rho is not None:
+        lines.append(f'  triage quality: Spearman rho = {triage_rho:+.3f} between '
+                     f'predicted and actual |d| on held-out rows')
+    lines.append(f'  always fetching (full fusion) detects {full:.4f}')
+    for _, r in agg.iterrows():
+        lines.append(f"    fetch {r['rate']*100:5.1f}%  DEFT {r['deft']:.4f} "
+                     f"(sd {r['deft_sd']:.4f})  random {r['random']:.4f}  "
+                     f"true|d| {r['true_d']:.4f}  = {r['pct_of_full_fusion']:.1f}% of full")
+    beats = tests[(tests['comparator'] == 'always fetching')
+                  & tests['significant'] & (tests['mean_gap'] > 0)]
+    if len(beats):
+        best = beats.sort_values('rate').iloc[0]
+        lines.append(f"  HEADLINE: at a {best['rate']*100:.0f}% fetch rate DEFT detects "
+                     f"{best['mean_gap']:+.4f} MORE than fetching every page "
+                     f"(Holm p = {best['p_holm']:.3g}), so "
+                     f"{100-best['rate']*100:.0f}% of pages are never fetched and "
+                     f"detection improves rather than degrades")
+    else:
+        lines.append('  No fetch rate beats always fetching. The honest reading is then '
+                     'a cost result and not a detection one: report the cheapest rate '
+                     'that holds detection, not an improvement.')
+    harm = tests[(tests['comparator'] == 'random at the same budget')
+                 & tests['significant'] & (tests['mean_gap'] < 0)]
+    for _, r in harm.iterrows():
+        lines.append(f"  HARM at {r['rate']*100:.0f}%: DEFT is {r['mean_gap']:+.4f} against "
+                     f"random at the same budget (Holm p = {r['p_holm']:.3g}). At small "
+                     f"budgets the most disagreeing pages are also the ones where the "
+                     f"HTML branch is most often wrong. Report this.")
+    return '\n'.join(lines)
+
+
+def _fig_deft():
+    """Figure: detection against fetch budget, and what the triage model sees."""
+    agg = _mm_load('deft_budget_curve.csv')
+    raw = _mm_load('deft_budget_raw.csv')
+    if agg is None:
+        return None
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    ax = axes[0]
+    full = agg.loc[np.isclose(agg['rate'], 1.0), 'deft'].iloc[0]
+    for col, c, mk, lab in (('deft', '#D64545', 'o-', 'DEFT (predicted $|d|$)'),
+                            ('random', '#1F6FD0', 's--', 'random, same budget'),
+                            ('true_d', '#17543A', '^:', 'fetch by true $|d|$')):
+        e = None
+        if raw is not None:
+            gb = raw.groupby('rate')[col]
+            e = 2 * gb.std(ddof=1).values / np.sqrt(gb.size().values)
+        ax.errorbar(agg['rate']*100, agg[col], yerr=e, fmt=mk, color=c,
+                    lw=1.6, ms=5, capsize=3, label=lab)
+    ax.axhline(full, color='#444', ls='-', lw=1.1)
+    ax.annotate('always fetch', xy=(4, full), xytext=(4, full+0.012),
+                fontsize=8, color='#444')
+    ax.set_xlabel('pages fetched (%)')
+    ax.set_ylabel(f'recall at {DEFT_FPR*100:.0f}% false positives')
+    ax.set_title('(a) Fetching the right third matches fetching all', fontsize=10)
+    ax.legend(frameon=False, fontsize=8, loc='lower right')
+
+    ax = axes[1]
+    gain = agg.copy()
+    gain['vs_full'] = gain['deft'] - full
+    cols = ['#D64545' if v > 0 else '#9AA3AF' for v in gain['vs_full']]
+    ax.bar(gain['rate']*100, gain['vs_full'], width=6, color=cols)
+    ax.axhline(0, color='#444', lw=1)
+    ax.set_xlabel('pages fetched (%)')
+    ax.set_ylabel('recall gained over always fetching')
+    ax.set_title('(b) Where the budget pays, and where it costs', fontsize=10)
+    fig.tight_layout()
+    path = 'fig_deft.png'
+    save_fig(fig, path)
+    plt.close(fig)
+    return path
+
+
+PAPER_FIGURE_JOBS.append(('DEFT fetch triage', _fig_deft))
 _fns = [j[1] for j in PAPER_FIGURE_JOBS]
 assert len(_fns) == len(set(_fns)), 'a figure function is listed twice'

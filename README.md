@@ -83,7 +83,7 @@ not to live-rendered pages. Section 9 of the paper states these in full.
 ## Repository layout
 
 ```
-notebooks/     23 Google Colab notebooks, the full pipeline in order
+notebooks/     24 Google Colab notebooks, the full pipeline in order
 src/           phish_common.py — the shared library all notebooks import
 paper/         manuscript PDF, supplementary PDF, highlights
 paper/latex/   complete LaTeX sources and figures (uploads to Overleaf as-is)
@@ -109,6 +109,7 @@ the pipeline can be stopped and restarted at any point.
 | 21 | Learned-combiner baseline: would learning the fusion have been better? |
 | 22 | The allocation-robust combiner, learned inside Proposition 1 |
 | 23 | Instance-adaptive fusion weight, and where Proposition 1 allows it to help |
+| 24 | DEFT: disagreement-expected fetch triage, fusion under a fetch budget |
 
 Notebooks are stored without execution outputs. They expect `src/phish_common.py`
 and a Google Drive project folder; the path is set at the top of each notebook.
